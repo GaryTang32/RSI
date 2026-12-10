@@ -13,8 +13,10 @@ Before 1.0, minor versions may change the API.
   edit is kept only if the skill scores strictly higher on a selection split. Includes the epoch-local step buffer,
   the protected slow-update region, the optimizer-side meta skill, resume, spend and rollout caps, a write-only shadow
   monitor, `acceptance="noise_margin"`, offline optimizers for tests and the CLI, the skill reference
-  `methods/skillopt.md`, docs under `docs/methods/skillopt/`, 32 ledger rows and `rsi recommend --skill`. Checked
-  offline only.
+  `methods/skillopt.md`, docs under `docs/methods/skillopt/`, 32 ledger rows and `rsi recommend --skill`.
+- `experiments/skillopt/live_house_rules.py`, a live check of SkillOpt on example 01's tickets. With Claude Haiku the
+  held-out score went from 0.846 to 0.962 (+0.115 [+0.013, +0.231], one run, $2.02); results are in
+  `docs/methods/skillopt/implementation.md`.
 
 ### Changed
 - `merged_usage` is defined once, in `rsi.core.llm`. `rsi.evomap` and `rsi.harness2` each carried an identical copy;

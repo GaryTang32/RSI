@@ -43,9 +43,36 @@ steps, the strict gate and the noise margin, carving and sealing of splits, seal
 rejected-edit buffer, ranking down to `L_t`, budget stop and resume, the infrastructure-failure stop, the ungated slow
 update, `rsi.improve` / `recommend` integration, and a failed optimizer call.
 
+## Live check (10 Dec 2026)
+
+`python experiments/skillopt/live_house_rules.py --llm claude:haiku`: example 01's 94 house-rule tickets, Claude
+Haiku as both task model and optimizer, 2 epochs of 2 steps (batch 18), selection = the 19 `val` tickets, the 39
+`holdout` tickets sealed until the transfer report (k = 2). Spend $2.02.
+
+| | Seed | SkillOpt |
+|---|---|---|
+| selection (val, 19) | 0.895 | 1.000 |
+| evolve (36) | 0.931 | 0.931 |
+| holdout (39) | 0.846 | **0.962** (+0.115 [+0.013, +0.231]) |
+
+Held-out accuracy by house rule (n = tickets): login and 2FA errors -> account 0.12 -> 1.00 (4); cancel or pause ->
+account 0.71 -> 1.00 (7); damaged-item refund -> shipping 0.83 -> 0.67 (3); crash tickets 1.00 -> 0.95 (10); the
+rest unchanged at 1.00.
+
+- One edit was accepted (step 1: a category guide naming login, authentication and subscription changes as account).
+  After it the selection score was 1.000, so every later edit could only tie and was rejected: a 19-task selection
+  split saturates after one good edit, and the strict gate then stops learning.
+- The noise-margin arm (delta 0.049 from 3 trials of the seed) made the same decisions: the accepted edit gained
+  0.105 on selection, more than delta, and the rest were ties.
+- The skill wrote "billing: ... refunds", which contradicts the house rule for damaged-item refunds, the same mistake
+  GEPA made in the evaluation's T4 trial. Read the kept skill before deploying it.
+- One run, one seed. For comparison on the same tickets with Haiku: the oracle prompt gained +0.115 in T4, GEPA's three
+  seeds +0.04 to +0.09 (none significant), and GEPA in example 01's live run +0.090; seed baselines differ between those
+  runs (0.846 to 0.910) because of trial noise.
+
 ## Limitations
 
-- Checked offline only; no live run yet.
+- One live run so far (above); no repeated seeds.
 - One optimizer prompt set; the success, merge-final and meta prompts of the reference were not read, so ours are
   written from the paper's description.
 - The strict gate on a small selection split accepts lucky or bundled edits; the offline AgentQA demo shows a

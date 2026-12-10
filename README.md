@@ -542,7 +542,7 @@ package) written against its paper.
 | EvoMap | [docs](docs/methods/evomap/README.md) | [`rsi/evomap`](rsi/evomap) | [tests](tests/evomap) | [scripts](experiments/evomap) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/evomap) |
 | Harness² | [docs](docs/methods/harness2/README.md) | [`rsi/harness2`](rsi/harness2) | [tests](tests/harness2) | [scripts](experiments/harness2) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/harness2) |
 | GEPA | [docs](docs/methods/gepa/README.md) | [`rsi/gepa`](rsi/gepa) | [tests](tests/gepa) | [scripts](experiments/gepa) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/gepa) |
-| SkillOpt | [docs](docs/methods/skillopt/README.md) | [`rsi/skillopt`](rsi/skillopt) | [tests](tests/skillopt) | none yet | none yet (offline only) |
+| SkillOpt | [docs](docs/methods/skillopt/README.md) | [`rsi/skillopt`](rsi/skillopt) | [tests](tests/skillopt) | [scripts](experiments/skillopt) | in [implementation notes](docs/methods/skillopt/implementation.md) |
 | Meta-Harness, SoL-Pi | [docs](docs/methods/metaharness-solpi/README.md) | [`rsi/metaharness`](rsi/metaharness), [`rsi/solpi`](rsi/solpi) | [tests](tests/metaharness-solpi) | [scripts](experiments/metaharness-solpi) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/metaharness-solpi) |
 
 <details>
@@ -575,7 +575,8 @@ Recorded output (`results/`, `validation/`, `demo/runs/`) lives on the
   reproduced qualitatively, on small analogues with known ground truth.
 - Numbers from simulated domains show that a mechanism behaves as claimed. They are not benchmark results.
 - Live results above use 6-12 tasks per split; most intervals are wide.
-- SkillOpt (added December 2026) is checked offline only; it has no live run, claims audit or experiment script yet.
+- SkillOpt (added December 2026) has one live run with Claude Haiku (house-rule tickets: held-out 0.846 -> 0.962,
+  one seed) and no claims audit yet.
 - Some per-method docs (`docs/methods/evomap`, `docs/methods/dream-rsi`) still describe earlier paper versions.
   The skill's method references are checked against the current ones.
 

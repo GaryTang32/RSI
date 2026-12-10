@@ -11,4 +11,6 @@ selection split. The output is one portable `best_skill.md`.
 3. Skill reference: `.claude/skills/rsi-improve/methods/skillopt.md`; its statements about this package are
    quote-checked in `docs/skill-claims/ledger/skillopt.jsonl`.
 
-There is no claims audit or live experiment yet: the method was added on 10 Dec 2026 and is checked offline only.
+There is no claims audit yet. One live check with Claude Haiku on example 01's house-rule tickets (held-out 0.846 ->
+0.962, +0.115 [+0.013, +0.231], one run, $2.02) is in [implementation.md](implementation.md#live-check-10-dec-2026);
+the script is `experiments/skillopt/live_house_rules.py`.
