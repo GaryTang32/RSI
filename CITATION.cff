@@ -5,8 +5,8 @@ message: >-
 type: software
 title: "RSI: Recursive Self-Improvement Agent Skills"
 abstract: >-
-  Eight recursive self-improvement methods (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap,
-  Harness²) rebuilt from their papers as tested code on one guarded propose-measure-keep loop, with a Claude Code skill
+  Nine recursive self-improvement methods (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap,
+  Harness², SkillOpt) rebuilt from their papers as tested code on one guarded propose-measure-keep loop, with a Claude Code skill
   that applies them to a user's own prompts, agent harness or training script.
 authors:
   - name: "GaryTang32"

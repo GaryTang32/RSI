@@ -91,6 +91,14 @@ METHODS: dict[str, MethodInfo] = {
         "tasks arrive one at a time with no grader or labels (open-ended work) and ~4k rollouts per task are "
         "affordable",
     ),
+    "skillopt": MethodInfo(
+        "skillopt",
+        "rsi.skillopt",
+        "one skill document (Markdown instructions) a frozen agent reads before every task",
+        "strict improvement on a selection split (ties reject); optional noise margin",
+        "separate train / selection / sealed test splits; bounded edits per step (cosine 'learning rate')",
+        "you want one portable skill file for a fixed model and harness, and have graded tasks",
+    ),
 }
 ALIASES = {
     "dream-rsi": "dream",
@@ -99,6 +107,7 @@ ALIASES = {
     "karpathy": "autoresearch",
     "harness-squared": "harness2",
     "harness²": "harness2",
+    "skill-opt": "skillopt",
 }
 
 
@@ -147,7 +156,7 @@ def improve(
             how to grade the result.
         seed_artifact: the starting prompt, harness or script. Defaults to ``domain.seed_artifact()``.
         method: one of ``rsi.METHODS``: ``rrsi``, ``gepa``, ``autoresearch``, ``metaharness``, ``solpi``, ``dream``,
-            ``evomap``, ``harness2``. ``rsi.recommend()`` suggests one.
+            ``evomap``, ``harness2``, ``skillopt``. ``rsi.recommend()`` suggests one.
         llm_task: the model the artifact runs on, as an ``LLM`` or a spec string: ``"claude:haiku"`` (the ``claude``
             CLI), ``"api:sonnet"`` (``ANTHROPIC_API_KEY``) or an offline simulator/mock.
         llm_propose: the model that proposes changes (same forms as ``llm_task``).
@@ -200,6 +209,7 @@ def recommend(
     single_metric_script: bool = False,
     prompts_only: bool = False,
     no_grader: bool = False,
+    skill_file: bool = False,
 ) -> list[tuple[str, str]]:
     """Rank methods for a problem description as ``[(method, reason), ...]``.
 
@@ -208,7 +218,7 @@ def recommend(
 
     Args:
         what_changes: what the loop may edit: ``"harness"``/``"agent"``, ``"prompts"``, ``"script"``/``"training"``/
-            ``"code-file"`` or ``"strategy"``/``"search"``.
+            ``"code-file"``, ``"strategy"``/``"search"`` or ``"skill"``.
         must_transfer: gains must hold on tasks the loop never sees (favours RRSI over Meta-Harness).
         cost_is_bottleneck: tokens or dollars matter as much as accuracy (adds SoL-Pi).
         many_agents: several agents should share what they learn (adds EvoMap).
@@ -216,6 +226,7 @@ def recommend(
         single_metric_script: one editable file and one metric (adds autoresearch).
         prompts_only: only prompt text may change (adds GEPA).
         no_grader: there is no grader, label or score at all (Harness² only).
+        skill_file: the thing to improve is one skill/instructions document for a fixed agent (adds SkillOpt).
 
     Returns:
         ``(method, reason)`` pairs, most suitable first; RRSI when nothing else fits.
@@ -229,6 +240,8 @@ def recommend(
             )
         ]
     out: list[tuple[str, str]] = []
+    if skill_file or what_changes in ("skill", "skills"):
+        out.append(("skillopt", "trains one portable skill document with bounded, validation-gated edits"))
     if single_metric_script or what_changes in ("script", "training", "code-file"):
         out.append(("autoresearch", "one editable file, one metric, fixed budget: the simplest loop that works"))
     if prompts_only or what_changes == "prompts":

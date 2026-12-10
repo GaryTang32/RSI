@@ -6,6 +6,16 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+- SkillOpt, method 9 (`rsi.improve(..., method="skillopt")`), rebuilt from Yang et al., arXiv 2605.23904, and its
+  reference code `microsoft/SkillOpt`. It trains one skill document for a frozen agent: an optimizer reflects on
+  failure and success minibatches, patches are merged and ranked down to an edit budget `L_t` (cosine 4 -> 2), and an
+  edit is kept only if the skill scores strictly higher on a selection split. Includes the epoch-local step buffer,
+  the protected slow-update region, the optimizer-side meta skill, resume, spend and rollout caps, a write-only shadow
+  monitor, `acceptance="noise_margin"`, offline optimizers for tests and the CLI, the skill reference
+  `methods/skillopt.md`, docs under `docs/methods/skillopt/`, 32 ledger rows and `rsi recommend --skill`. Checked
+  offline only.
+
 ### Changed
 - `merged_usage` is defined once, in `rsi.core.llm`. `rsi.evomap` and `rsi.harness2` each carried an identical copy;
   both still export the name, so imports keep working.

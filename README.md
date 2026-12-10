@@ -3,7 +3,7 @@
 <p align="center"><b>Let Claude improve your prompts, agent harness or training script,<br>
 and keep only the changes that hold up on tasks it never saw.</b></p>
 
-<p align="center">Eight recursive self-improvement methods (GEPA, autoresearch, RRSI, Meta-Harness and four more),
+<p align="center">Nine recursive self-improvement methods (GEPA, autoresearch, RRSI, SkillOpt and five more),
 rebuilt from their papers on one guarded loop and packaged as a Claude Code skill.</p>
 
 <p align="center">
@@ -11,7 +11,7 @@ rebuilt from their papers on one guarded loop and packaged as a Claude Code skil
   <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-3776ab">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2e7d4f">
   <a href="docs/reports/claims-summary.md"><img alt="paper claims audited" src="https://img.shields.io/badge/paper%20claims%20audited-475-b8860b"></a>
-  <a href="docs/skill-claims/README.md"><img alt="skill claims verified" src="https://img.shields.io/badge/skill%20claims%20verified-2%2C410-2f5d8a"></a>
+  <a href="docs/skill-claims/README.md"><img alt="skill claims verified" src="https://img.shields.io/badge/skill%20claims%20verified-2%2C442-2f5d8a"></a>
 </p>
 
 <p align="center">
@@ -62,12 +62,12 @@ the score went up" loop keeps an unchanged artifact about half the time.
 Every few weeks a new paper shows a model improving its own prompts, harness or training code. This repo turns those
 recursive self-improvement (RSI) papers into tools you can use on your own task:
 
-- **A Python package, `rsi`.** Eight methods (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap,
-  Harness²) rebuilt from their papers on one shared core, so they can be compared on the same tasks, grader and budget.
+- **A Python package, `rsi`.** Nine methods (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap,
+  Harness², SkillOpt) rebuilt from their papers on one shared core, so they can be compared on the same tasks, grader and budget.
 - **A Claude Code skill, `rsi-improve`.** It tells Claude how to apply any of those methods to your problem: set it
   up, measure the noise first, pick a method, run it with an audit trail, and report the result honestly.
 - **The evidence.** Every factual claim in the skill is paired with a verbatim quote from its paper or code
-  ([2,410 claims checked](docs/skill-claims/README.md)), and each paper's claims were tested against the code
+  ([2,442 claims checked](docs/skill-claims/README.md); SkillOpt's paper citations are not yet in the ledger), and each paper's claims were tested against the code
   ([475 claims audited](docs/reports/claims-summary.md)).
 
 ## 2. Methodology
@@ -242,7 +242,7 @@ here, copy these from the root of this repo:
 
 | Path | Needed? | Why |
 |---|---|---|
-| `.claude/skills/rsi-improve/` | required | the skill: `SKILL.md` and the eight method references |
+| `.claude/skills/rsi-improve/` | required | the skill: `SKILL.md` and the nine method references |
 | `rsi/` | required | the package the skill runs (about 2.8 MB). Copy the whole folder; `rsi/domains/` can be trimmed afterwards (see **Slim core** below) |
 | `pyproject.toml` | required | makes `pip install -e .` work and installs the `rsi` command; the only dependency is `numpy` |
 | `LICENSE` | required | MIT: keep the copyright notice (`rsi/` already carries the EvoMap schema notice) |
@@ -273,7 +273,7 @@ cd "$DEST/rsi/domains" && ls | grep -vE '^(__init__.py|agentqa|memoclassify)$' |
 ```
 That takes `rsi/` from about 2.8 MB to 2.3 MB. What you give up: the built-in demo problems other than AgentQA
 (for example `rsi improve --problem bbh` or `bbeh`, and the tiny training script `examples/03_training_script` uses),
-plus the `experiments/` templates and the paper notes in `docs/`. The skill, all eight methods, `rsi.improve` on
+plus the `experiments/` templates and the paper notes in `docs/`. The skill, all nine methods, `rsi.improve` on
 your own `Domain` and the offline check below keep working. Tested in a clean environment: the slim copy imports
 every method, completes the offline check, and runs the bring-your-own-problem templates for GEPA, autoresearch,
 Dream-RSI, Meta-Harness and SoL-Pi.
@@ -337,6 +337,7 @@ reproduce. Open it in a browser; it is one self-contained file.
 | **EvoMap** [arXiv 2604.15097](https://arxiv.org/abs/2604.15097) | a shared library of strategy "genes" | per-task validation, then hub ranking (naive or SafeHub) | many agents sharing what they learn |
 
 | **Harness²** [arXiv 2610.14224](https://arxiv.org/abs/2610.14224) | an agent harness, per task, with no grader or labels | none: probes contrast executions, an anonymised selector picks the deliverable, and an experience library carries lessons to later tasks | open-ended tasks with no grader, labels or validation set |
+| **SkillOpt** [arXiv 2605.23904](https://arxiv.org/abs/2605.23904) | one skill document (`SKILL.md`, system instructions) for a frozen agent | at most `L_t` edits per step (cosine 4 -> 2), kept only if the skill scores strictly higher on a selection split; optional noise margin | one portable skill file for a fixed model and harness, with graded tasks |
 
 Not sure? `rsi.recommend(what_changes="prompt", prompts_only=True)` returns a ranked suggestion with its reason.
 
@@ -464,6 +465,23 @@ The harness itself never changes; only the library of genes does.
 </details>
 
 <details>
+<summary><b>SkillOpt</b>: train one skill document for a frozen agent with bounded, validation-gated edits</summary>
+
+```mermaid
+flowchart LR
+    S["Current skill<br>(one Markdown file)"] --> R["Run a batch of<br>training tasks"]
+    R --> A["Optimizer reflects on failure<br>and success minibatches"]
+    A --> M["Merge patches, rank,<br>keep at most L_t edits"]
+    M --> G{"Strictly higher on<br>the selection split?"}
+    G -- yes --> K["Accept: new current skill"]
+    G -- no --> B["Reject: note it in the<br>epoch's step buffer"]
+    K -.-> S
+    B -.-> S
+```
+`L_t` decays 4 -> 2 on a cosine schedule; from epoch 2 a slow update rewrites a protected guidance block, gated the same way.
+</details>
+
+<details>
 <summary><b>Harness²</b>: improve the harness for each task with no grader, and carry lessons to the next task</summary>
 
 ```mermaid
@@ -511,7 +529,7 @@ package) written against its paper.
 |---|---|---|
 | [Claims audit](docs/reports/claims-summary.md) | 475 claims from the papers, each tested against our code and experiments | 257 reproduce, 80 partly, 7 do not, 7 contradicted (mostly by the paper's own data or code), 124 need frontier models, GPUs or the original benchmarks |
 | [Step-by-step validation](https://github.com/GaryTang32/RSI/blob/data/validation/README.md) | every method run from its seed, offline and live, every step re-derived by independent auditors | 2,195 of 2,370 steps verified; no keep decision miscomputed |
-| [Skill claim ledger](docs/skill-claims/README.md) | every factual claim in the Claude Code skill, paired with a verbatim quote from its paper or code | 2,410 of 2,410 match; a script re-checks the quotes |
+| [Skill claim ledger](docs/skill-claims/README.md) | every factual claim in the Claude Code skill, paired with a verbatim quote from its paper or code | 2,442 of 2,442 match (SkillOpt: its 32 code claims; its paper citations are not yet ledgered); a script re-checks the quotes |
 | Experiments | multiple seeds per claim, 95% bootstrap intervals | claims that failed are reported as failed |
 
 ## Repository map
@@ -524,6 +542,7 @@ package) written against its paper.
 | EvoMap | [docs](docs/methods/evomap/README.md) | [`rsi/evomap`](rsi/evomap) | [tests](tests/evomap) | [scripts](experiments/evomap) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/evomap) |
 | Harness² | [docs](docs/methods/harness2/README.md) | [`rsi/harness2`](rsi/harness2) | [tests](tests/harness2) | [scripts](experiments/harness2) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/harness2) |
 | GEPA | [docs](docs/methods/gepa/README.md) | [`rsi/gepa`](rsi/gepa) | [tests](tests/gepa) | [scripts](experiments/gepa) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/gepa) |
+| SkillOpt | [docs](docs/methods/skillopt/README.md) | [`rsi/skillopt`](rsi/skillopt) | [tests](tests/skillopt) | none yet | none yet (offline only) |
 | Meta-Harness, SoL-Pi | [docs](docs/methods/metaharness-solpi/README.md) | [`rsi/metaharness`](rsi/metaharness), [`rsi/solpi`](rsi/solpi) | [tests](tests/metaharness-solpi) | [scripts](experiments/metaharness-solpi) | [data branch](https://github.com/GaryTang32/RSI/tree/data/results/metaharness-solpi) |
 
 <details>
@@ -556,6 +575,7 @@ Recorded output (`results/`, `validation/`, `demo/runs/`) lives on the
   reproduced qualitatively, on small analogues with known ground truth.
 - Numbers from simulated domains show that a mechanism behaves as claimed. They are not benchmark results.
 - Live results above use 6-12 tasks per split; most intervals are wide.
+- SkillOpt (added December 2026) is checked offline only; it has no live run, claims audit or experiment script yet.
 - Some per-method docs (`docs/methods/evomap`, `docs/methods/dream-rsi`) still describe earlier paper versions.
   The skill's method references are checked against the current ones.
 
@@ -574,6 +594,7 @@ methods you use.
 | Dream-RSI | Zheng, Wu, Zhang et al., *Dream-RSI: Recursive Self-Improvement through Evolving Worlds*, [arXiv:2609.14858](https://arxiv.org/abs/2609.14858) |
 | EvoMap | Wang, Ren, Zhang, *From Procedural Skills to Strategy Genes: Towards Experience-Driven Test-Time Evolution*, [arXiv:2604.15097](https://arxiv.org/abs/2604.15097); with [`EvoMap/evolver`](https://github.com/EvoMap/evolver) |
 | Harness² | Xu et al., *Harness²: Recursive Agent Harnessing for an Open World*, [arXiv:2610.14224](https://arxiv.org/abs/2610.14224) |
+| SkillOpt | Yang et al., *SkillOpt: Executive Strategy for Self-Evolving Agent Skills*, [arXiv:2605.23904](https://arxiv.org/abs/2605.23904); with [`microsoft/SkillOpt`](https://github.com/microsoft/SkillOpt) |
 
 The benchmark domains use [BIG-Bench Hard](https://github.com/suzgunmirac/BIG-Bench-Hard) (MIT) and
 [BIG-Bench Extra Hard](https://github.com/google-deepmind/bbeh) (CC-BY 4.0 data, Apache 2.0 code); both are downloaded on
