@@ -4,6 +4,11 @@ Evidence for every factual claim in `.claude/skills/rsi-improve/` (SKILL.md and 
 2,410 claims, all matching the skill, 82 of them corrected in the skill during the check (3 on 25 Oct 2026, when the
 Dream-RSI docs moved to the paper's v2).
 
+SkillOpt (method 9, added 10 Dec 2026) has 32 `code` rows for what `methods/skillopt.md` says about this package. Its
+citations of the SkillOpt paper (arXiv 2605.23904v2) and reference code (`microsoft/SkillOpt`) are not yet backed by
+`paper` rows: they come from reading those sources while porting the method, and the reference marks the parts read
+only through a summary.
+
 | Ledger | Claims | Corrected | Sources |
 |---|---|---|---|
 | `general` | 37 | 11 | SKILL.md's shared sections vs the `rsi` code and docs |
@@ -15,6 +20,7 @@ Dream-RSI docs moved to the paper's v2).
 | `dream` | 303 | 11 | arXiv 2609.14858v2 with Listings 1-2 (v1 where tagged) |
 | `evomap` | 415 | 12 | arXiv 2604.15097v4, 2605.25815v4, 2608.23200v4; GEP spec 1.14.0; Evolver README; evomap.ai skill.md and wiki |
 | `harness2` | 234 | 5 | arXiv 2610.14224v1; the reference code as quoted in `docs/methods/harness2/paper-spec.md` |
+| `skillopt` | 32 | 0 | this package's code (`rsi/skillopt/`); added 10 Dec 2026 |
 
 One JSON object per line in `ledger/<method>.jsonl`:
 

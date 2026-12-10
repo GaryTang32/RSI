@@ -1,6 +1,6 @@
 site_name: "RSI: Recursive Self-Improvement Agent Skills"
 site_description: >-
-  Eight recursive self-improvement methods rebuilt from their papers on one guarded loop, and a Claude Code skill that
+  Nine recursive self-improvement methods rebuilt from their papers on one guarded loop, and a Claude Code skill that
   applies them to your own prompts, agent harness or training script.
 site_url: https://garytang32.github.io/RSI/
 repo_url: https://github.com/GaryTang32/RSI
@@ -131,6 +131,10 @@ nav:
           - methods/harness2/README.md
           - Paper spec: methods/harness2/paper-spec.md
           - Implementation: methods/harness2/implementation.md
+      - SkillOpt:
+          - methods/skillopt/README.md
+          - Paper spec: methods/skillopt/paper-spec.md
+          - Implementation: methods/skillopt/implementation.md
   - Benchmarks: benchmarks.md
   - Evidence:
       - Paper claims audit: reports/claims-summary.md

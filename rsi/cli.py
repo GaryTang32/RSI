@@ -92,6 +92,10 @@ def offline_proposer(method: str, problem: str):
         from .gepa.mocks import AgentQAReflectionLM
 
         return AgentQAReflectionLM()
+    if method in ("skillopt", "skill-opt"):
+        from .skillopt.mocks import AgentQASkillOptLM
+
+        return AgentQASkillOptLM()
     if method in ("harness2", "harness-squared"):
         from .harness2.mocks import MockImprover
 
@@ -114,6 +118,7 @@ def cmd_recommend(a) -> int:
         single_metric_script=a.script,
         prompts_only=a.prompts_only,
         no_grader=a.no_grader,
+        skill_file=a.skill,
     ):
         print(f"{m:13s} {why}")
     return 0
@@ -183,7 +188,7 @@ def main(argv=None) -> int:
     sub.add_parser("methods").set_defaults(fn=cmd_methods)
 
     r = sub.add_parser("recommend")
-    r.add_argument("--what", default="harness", help="harness|prompts|script|strategy|agent")
+    r.add_argument("--what", default="harness", help="harness|prompts|script|strategy|agent|skill")
     r.add_argument("--no-transfer", action="store_true", help="gains need not carry over to unseen tasks")
     r.add_argument("--cost", action="store_true", help="tokens/cost are the bottleneck")
     r.add_argument("--many-agents", action="store_true")
@@ -191,6 +196,7 @@ def main(argv=None) -> int:
     r.add_argument("--script", action="store_true", help="one editable script + one metric")
     r.add_argument("--prompts-only", action="store_true")
     r.add_argument("--no-grader", action="store_true", help="open-ended tasks: no grader, labels or score")
+    r.add_argument("--skill", action="store_true", help="improve one skill/instructions document (SkillOpt)")
     r.set_defaults(fn=cmd_recommend)
 
     i = sub.add_parser("improve")
