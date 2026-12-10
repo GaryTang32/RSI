@@ -6,6 +6,11 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-10
+
+Adds SkillOpt as the ninth method, with its first live check, and removes two unused internal helpers. Upgrading from
+0.1.2 needs no code changes.
+
 ### Added
 - SkillOpt, method 9 (`rsi.improve(..., method="skillopt")`), rebuilt from Yang et al., arXiv 2605.23904, and its
   reference code `microsoft/SkillOpt`. It trains one skill document for a frozen agent: an optimizer reflects on
@@ -23,8 +28,8 @@ Before 1.0, minor versions may change the API.
   both still export the name, so imports keep working.
 
 ### Removed
-- `rsi.harness2.guard.find_marker` and `rsi.harness2.mocks.adoption_of`. Nothing in the package, the tests, the
-  experiments or the docs used either.
+- `rsi.harness2.guard.find_marker` and `rsi.harness2.mocks.adoption_of`, internal helpers not exported from
+  `rsi.harness2`. Nothing in the package, the tests, the experiments or the docs used either.
 
 ## [0.1.2] - 2026-11-11
 
@@ -182,7 +187,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/GaryTang32/RSI/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/GaryTang32/RSI/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/GaryTang32/RSI/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/GaryTang32/RSI/releases/tag/v0.1.0
