@@ -127,3 +127,6 @@ report = rsi.transfer_report(dom, llm, {"seed": res.baseline, "skillopt": res.be
   task facts, and judge the gain on sealed splits with `transfer_report`.
 - **Offline check**: `rsi improve --method skillopt --problem agentqa --llm sim` uses a scripted optimizer
   (`AgentQASkillOptLM`); its numbers show the loop working, not real gains.
+- **Live check in this repo**: `experiments/skillopt/live_house_rules.py` (Claude Haiku, house-rule tickets, one run):
+  held-out 0.846 -> 0.962; the 19-task selection split hit 1.000 after one edit, after which every edit tied and was
+  rejected. Use a selection split large enough not to saturate.
