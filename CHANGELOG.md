@@ -6,6 +6,12 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+- `experiments/skillopt/live_house_rules.py --selection-size N` re-divides the non-holdout tickets (holdout fixed)
+  and `--cache` reuses an earlier run's replies. A second live run with a 33-ticket selection split reached 1.000 on
+  the held-out tickets (+0.154 [+0.051, +0.269], one run, $1.73) and learned the damaged-item refund rule the first
+  run missed; results are in `docs/methods/skillopt/implementation.md`.
+
 ## [0.1.3] - 2026-12-10
 
 Adds SkillOpt as the ninth method, with its first live check, and removes two unused internal helpers. Upgrading from

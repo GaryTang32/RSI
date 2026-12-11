@@ -70,9 +70,31 @@ rest unchanged at 1.00.
   seeds +0.04 to +0.09 (none significant), and GEPA in example 01's live run +0.090; seed baselines differ between those
   runs (0.846 to 0.910) because of trial noise.
 
+### Second run: a 33-ticket selection split (11 Dec 2026)
+
+`--selection-size 33 --batch-size 11`: the 55 non-holdout tickets re-divided into 22 train and 33 selection
+(`random.Random(42)`), the same 39 sealed holdout tickets, the first run's reply cache reused so the seed baseline is
+identical. Spend $1.73.
+
+| | Seed | SkillOpt |
+|---|---|---|
+| selection (33) | 0.909 | 1.000 |
+| train (22) | 0.955 | 1.000 |
+| holdout (39) | 0.846 | **1.000** (+0.154 [+0.051, +0.269]) |
+
+- Two edits were accepted: step 1 (0.909 -> 0.939, one ticket) and step 2 (-> 1.000). The kept skill states all three
+  house rules, including "a damaged item claim is a shipping issue ... not a billing one", which the first run missed;
+  it still lists refunds under billing in general. Every held-out ticket is correct.
+- The selection split saturated again after step 2, so steps 3-4 and the slow update tied and were rejected. These
+  tickets are too easy for Haiku to show more than two steps of learning.
+- The noise band from 3 trials of the seed was 0.028, smaller than one selection ticket (0.030), so the noise-margin
+  arm accepted the same one-ticket gain at step 1 and made the same decisions as the strict arm.
+- Compared with the first run: the larger selection split and the five refund tickets now in the train split go with
+  the refund rule being learned, but with one run each the difference is not attributable to the split.
+
 ## Limitations
 
-- One live run so far (above); no repeated seeds.
+- Two live runs so far (above), one seed each.
 - One optimizer prompt set; the success, merge-final and meta prompts of the reference were not read, so ours are
   written from the paper's description.
 - The strict gate on a small selection split accepts lucky or bundled edits; the offline AgentQA demo shows a
