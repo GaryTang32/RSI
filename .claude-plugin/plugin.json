@@ -1,6 +1,6 @@
 {
   "name": "rsi",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Apply recursive self-improvement methods (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap, Harness², SkillOpt) to your own prompts, skill documents, agent harness or training script, with a locked grader, a measured noise band and held-out evaluation.",
   "author": {
     "name": "GaryTang32",
