@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rsi"
-version = "0.1.3"
+version = "0.1.4"
 description = "Recursive Self-Improvement Agent Skills: nine RSI papers (RRSI, GEPA, autoresearch, Meta-Harness, SoL-Pi, Dream-RSI, EvoMap, Harness², SkillOpt) turned into tested code and agent skills on one guarded propose-measure-keep loop."
 readme = "README.md"
 license = "MIT"
