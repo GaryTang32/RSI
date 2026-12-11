@@ -5,6 +5,9 @@ train split, 19 val = its selection split, 39 sealed holdout). Both arms use the
 optimizer. The holdout is read only by ``transfer_report`` after both runs.
 
 Run: python experiments/skillopt/live_house_rules.py --out runs/skillopt-live [--llm claude:haiku] [--max-usd 3]
+     [--selection-size 33] [--cache DIR]
+``--selection-size N`` re-divides the 55 non-holdout tickets into N selection and 55 - N train tickets
+(``random.Random(42)``); the 39 holdout tickets never change, so results stay comparable across runs.
 Offline mechanics check: --llm offline (the example's keyword classifier and SkillOpt's generic mock optimizer).
 """
 
@@ -13,10 +16,11 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import random
 from pathlib import Path
 
 import rsi
-from rsi.core import Artifact, Evaluator, FunctionDomain, MockLLM, noise_from_trials
+from rsi.core import Artifact, Evaluator, FunctionDomain, MockLLM, TaskSuite, noise_from_trials
 from rsi.skillopt import Config, GenericSkillOptLM
 
 REPO = Path(__file__).resolve().parents[2]
@@ -37,18 +41,32 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument("--max-usd", type=float, default=3.0, help="spend cap per SkillOpt run")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--batch-size", type=int, default=18)
+    ap.add_argument("--selection-size", type=int, default=None, help="re-divide evolve+val: N selection tickets")
+    ap.add_argument("--cache", default=None, help="model reply cache (default <out>/cache)")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
     ex = load_example()
     suite = ex.load_suite(ex.HERE / "tickets.csv")
+    if a.selection_size:
+        pool = sorted(suite.splits["evolve"] + suite.splits["val"])
+        random.Random(42).shuffle(pool)
+        if not 4 <= a.selection_size <= len(pool) - 4:
+            raise SystemExit(f"--selection-size must be between 4 and {len(pool) - 4}")
+        splits = {
+            "evolve": sorted(pool[a.selection_size :]),
+            "val": sorted(pool[: a.selection_size]),
+            "holdout": suite.splits["holdout"],
+        }
+        suite = TaskSuite(list(suite.tasks.values()), splits, name="tickets-resplit")
+    print("splits:", {k: len(v) for k, v in suite.splits.items()})
     dom = FunctionDomain(suite, ex.execute, ex.grade, name="ticket-routing", description="Route support tickets.")
     seed = Artifact({"prompt.md": (ex.HERE / "prompt.md").read_text()})
     if a.llm == "offline":
         llm_task, llm_opt = MockLLM(ex.offline_classifier, name="offline-classifier"), GenericSkillOptLM()
     else:
-        llm_task = llm_opt = rsi.get_llm(a.llm, cache_dir=str(out / "cache"))
+        llm_task = llm_opt = rsi.get_llm(a.llm, cache_dir=a.cache or str(out / "cache"))
 
     # noise band on the selection split: 3 trials of the seed
     base = Evaluator(dom, llm_task, workers=8).evaluate(seed, "val", k=3)
@@ -95,6 +113,7 @@ def main(argv: list[str] | None = None) -> dict:
     )
     summary = {
         "llm": a.llm,
+        "splits": {k: len(v) for k, v in suite.splits.items()},
         "delta": delta,
         "seed_val_k3": base.score,
         "runs": results,

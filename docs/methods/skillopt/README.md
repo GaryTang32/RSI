@@ -13,4 +13,5 @@ selection split. The output is one portable `best_skill.md`.
 
 There is no claims audit yet. One live check with Claude Haiku on example 01's house-rule tickets (held-out 0.846 ->
 0.962, +0.115 [+0.013, +0.231], one run, $2.02) is in [implementation.md](implementation.md#live-check-10-dec-2026);
-the script is `experiments/skillopt/live_house_rules.py`.
+the script is `experiments/skillopt/live_house_rules.py`. A second run with a 33-ticket selection split reached
+1.000 on the same held-out tickets (+0.154 [+0.051, +0.269], $1.73).
