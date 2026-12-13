@@ -6,6 +6,11 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-13
+
+A three-seed comparison of SkillOpt with GEPA on the house-rule tickets, and the script that runs it. No library
+changes; upgrading from 0.1.4 needs no code changes.
+
 ### Added
 - `experiments/skillopt/compare_gepa.py`: SkillOpt vs GEPA on example 01's tickets, several seeds each, same split,
   model and rollout budget, scored on the same sealed holdout with per-rule and seed-averaged paired comparisons. With
@@ -204,7 +209,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/GaryTang32/RSI/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/GaryTang32/RSI/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/GaryTang32/RSI/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/GaryTang32/RSI/compare/v0.1.1...v0.1.2
