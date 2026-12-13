@@ -34,6 +34,23 @@ def load_example():
     return mod
 
 
+def make_domain(ex, selection_size: int | None = None) -> FunctionDomain:
+    """Example 01's tickets as a domain; ``selection_size`` re-divides evolve+val (holdout fixed, Random(42))."""
+    suite = ex.load_suite(ex.HERE / "tickets.csv")
+    if selection_size:
+        pool = sorted(suite.splits["evolve"] + suite.splits["val"])
+        random.Random(42).shuffle(pool)
+        if not 4 <= selection_size <= len(pool) - 4:
+            raise SystemExit(f"--selection-size must be between 4 and {len(pool) - 4}")
+        splits = {
+            "evolve": sorted(pool[selection_size:]),
+            "val": sorted(pool[:selection_size]),
+            "holdout": suite.splits["holdout"],
+        }
+        suite = TaskSuite(list(suite.tasks.values()), splits, name="tickets-resplit")
+    return FunctionDomain(suite, ex.execute, ex.grade, name="ticket-routing", description="Route support tickets.")
+
+
 def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="runs/skillopt-live")
@@ -48,20 +65,8 @@ def main(argv: list[str] | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
 
     ex = load_example()
-    suite = ex.load_suite(ex.HERE / "tickets.csv")
-    if a.selection_size:
-        pool = sorted(suite.splits["evolve"] + suite.splits["val"])
-        random.Random(42).shuffle(pool)
-        if not 4 <= a.selection_size <= len(pool) - 4:
-            raise SystemExit(f"--selection-size must be between 4 and {len(pool) - 4}")
-        splits = {
-            "evolve": sorted(pool[a.selection_size :]),
-            "val": sorted(pool[: a.selection_size]),
-            "holdout": suite.splits["holdout"],
-        }
-        suite = TaskSuite(list(suite.tasks.values()), splits, name="tickets-resplit")
-    print("splits:", {k: len(v) for k, v in suite.splits.items()})
-    dom = FunctionDomain(suite, ex.execute, ex.grade, name="ticket-routing", description="Route support tickets.")
+    dom = make_domain(ex, a.selection_size)
+    print("splits:", {k: len(v) for k, v in dom.tasks.splits.items()})
     seed = Artifact({"prompt.md": (ex.HERE / "prompt.md").read_text()})
     if a.llm == "offline":
         llm_task, llm_opt = MockLLM(ex.offline_classifier, name="offline-classifier"), GenericSkillOptLM()
@@ -113,7 +118,7 @@ def main(argv: list[str] | None = None) -> dict:
     )
     summary = {
         "llm": a.llm,
-        "splits": {k: len(v) for k, v in suite.splits.items()},
+        "splits": {k: len(v) for k, v in dom.tasks.splits.items()},
         "delta": delta,
         "seed_val_k3": base.score,
         "runs": results,

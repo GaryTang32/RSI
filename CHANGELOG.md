@@ -6,6 +6,12 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+- `experiments/skillopt/compare_gepa.py`: SkillOpt vs GEPA on example 01's tickets, several seeds each, same split,
+  model and rollout budget, scored on the same sealed holdout with per-rule and seed-averaged paired comparisons. With
+  Claude Haiku and three seeds each, both averaged 0.991 on the held-out tickets (difference +0.000 [-0.026, +0.026]);
+  the task is too easy to separate them. Results are in `docs/methods/skillopt/implementation.md`.
+
 ## [0.1.4] - 2026-12-11
 
 A second live check of SkillOpt with a larger selection split, and the experiment script options it needed. No library

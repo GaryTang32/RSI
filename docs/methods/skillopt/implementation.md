@@ -92,9 +92,41 @@ identical. Spend $1.73.
 - Compared with the first run: the larger selection split and the five refund tickets now in the train split go with
   the refund rule being learned, but with one run each the difference is not attributable to the split.
 
+
+### SkillOpt vs GEPA, three seeds each (11 Dec 2026)
+
+`experiments/skillopt/compare_gepa.py`: the same 22 / 33 / 39 split, the same one-line `prompt.md`, Claude Haiku as task
+model and optimizer for both. SkillOpt: paper defaults (strict gate), seeds 42, 1, 2 (262-282 rollouts). GEPA: noise
+margin from 3 trials of the seed on evolve and a 262-rollout budget (264 used), seeds 0, 1, 2. Every arm scored on the
+39 sealed holdout tickets, k = 2. Spend: SkillOpt $2.45 (seed 42 replayed from the earlier run's cache), GEPA $2.33,
+report $0.98.
+
+| Arm | Holdout | Gain vs seed [95% CI] | Login -> account | Cancel -> account | Damaged refund -> shipping | Other |
+|---|---|---|---|---|---|---|
+| seed | 0.846 | | 0.12 | 0.71 | 0.83 | 1.00 |
+| SkillOpt s42 | 1.000 | +0.154 [+0.051, +0.269] | 1.00 | 1.00 | 1.00 | 1.00 |
+| SkillOpt s1 | 1.000 | +0.154 [+0.051, +0.269] | 1.00 | 1.00 | 1.00 | 1.00 |
+| SkillOpt s2 | 0.974 | +0.128 [+0.013, +0.256] | 1.00 | 1.00 | 1.00 | 0.96 |
+| GEPA s0 | 1.000 | +0.154 [+0.051, +0.269] | 1.00 | 1.00 | 1.00 | 1.00 |
+| GEPA s1 | 0.974 | +0.128 [+0.026, +0.244] | 1.00 | 1.00 | 0.67 | 1.00 |
+| GEPA s2 | 1.000 | +0.154 [+0.051, +0.269] | 1.00 | 1.00 | 1.00 | 1.00 |
+
+- Mean holdout: SkillOpt 0.991 (sd 0.015), GEPA 0.991 (sd 0.015). Seed-averaged gains +0.145 [+0.043, +0.269] and
+  +0.145 [+0.051, +0.261]. SkillOpt minus GEPA, paired over tickets: +0.000 [-0.026, +0.026]. **No difference.**
+- Both reach the ceiling in four of six runs, so this task cannot separate the methods. Example 01's grader feedback
+  states each label's house rule, so either optimizer can copy the rules from it; that is why both learn them so
+  reliably here, unlike the evaluation's T4 trial, whose feedback named the rule per ticket subtype and whose GEPA
+  seeds gained only +0.04 to +0.09.
+- GEPA s1 kept "billing: ... refunds" without the damaged-item exception and missed one of three refund tickets.
+  SkillOpt s2 missed one other ticket. Three of the six kept prompts still list refunds under billing.
+- GEPA's noise band came out 0.000: the seed scored 0.955 on every one of the 3 evolve trials, so its noise-margin
+  gate was effectively strict in these runs.
+- To tell the methods apart, the next test needs a task where neither reaches 1.000: harder rules, feedback that does
+  not state the rule, or a weaker task model.
+
 ## Limitations
 
-- Two live runs so far (above), one seed each.
+- Live runs on one task only (house-rule tickets), where SkillOpt and GEPA both reach the ceiling.
 - One optimizer prompt set; the success, merge-final and meta prompts of the reference were not read, so ours are
   written from the paper's description.
 - The strict gate on a small selection split accepts lucky or bundled edits; the offline AgentQA demo shows a
