@@ -1,10 +1,11 @@
 <h1 align="center">RSI</h1>
 
-<p align="center"><b>Let Claude improve your prompts, agent harness or training script,<br>
-and keep only the changes that hold up on tasks it never saw.</b></p>
+<p align="center"><b>Recursive self-improvement in one skill.<br>
+Point Claude at your prompt, agent, skill file or training script, and keep only the changes that prove themselves.</b></p>
 
-<p align="center">Nine recursive self-improvement methods (GEPA, autoresearch, RRSI, SkillOpt and five more),
-rebuilt from their papers on one guarded loop and packaged as a Claude Code skill.</p>
+<p align="center">Nine RSI methods from recent papers and repos (GEPA, RRSI, SkillOpt, autoresearch and five more) behind one
+command, <code>/rsi-improve</code>. Prototype an idea in minutes, measure it honestly on tasks the loop never saw, and
+ship only what beats the noise.</p>
 
 <p align="center">
   <a href="https://github.com/GaryTang32/RSI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/GaryTang32/RSI/actions/workflows/ci.yml/badge.svg"></a>
@@ -27,12 +28,15 @@ rebuilt from their papers on one guarded loop and packaged as a Claude Code skil
 
 ## Quick start
 
+From idea to evidence in one session: one skill picks the method, runs it with a spend cap and reports the result on
+sealed held-out tasks.
+
 1. In Claude Code, add the skill: `/plugin install rsi --marketplace GaryTang32/RSI`
 2. Ask in your own words: *"Self-improve the prompts in `prompts/` against the labelled examples in `data/eval.csv`."*
 3. Answer a few setup questions (model, spend limit). Claude measures the noise, picks a method, runs it, and reports
    the result on held-out tasks, including "no change beat the noise; your original is kept" when that is the truth.
 
-No Claude Code? Try the loop offline, no API key:
+No Claude Code? Try the loop offline in about 10 seconds, no API key:
 
 ```bash
 pip install "rsi @ git+https://github.com/GaryTang32/RSI"
