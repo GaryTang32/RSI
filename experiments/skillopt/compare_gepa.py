@@ -1,4 +1,7 @@
-"""SkillOpt vs GEPA on example 01's house-rule tickets, several seeds each, scored on the same sealed holdout.
+"""SkillOpt vs GEPA on a ticket-routing task, several seeds each, scored on the same sealed holdout.
+
+``--task tickets`` (default) is example 01's 94 house-rule tickets, whose grader feedback states each rule;
+``--task hard`` is ``hard_tickets.py``: 149 tickets, 13 types, 6 counterintuitive house rules, and label-only feedback.
 
 Both methods edit the same one-line ``prompt.md`` with the same model as task model and optimizer, on the same split
 (``--selection-size``: 22 evolve / 33 val / 39 holdout by default). SkillOpt runs the paper's defaults (strict gate);
@@ -8,7 +11,7 @@ used (``--rollouts``, default 262). The holdout is read only by the final report
     python experiments/skillopt/compare_gepa.py run --method skillopt --seeds 42 1 2 --out DIR [--cache C]
     python experiments/skillopt/compare_gepa.py run --method gepa --seeds 0 1 2 --out DIR [--cache C]
     python experiments/skillopt/compare_gepa.py report --out DIR [--cache C]
-Offline mechanics check: add ``--llm offline``.
+Add ``--task hard`` (and ``--batch-size 19``) for the harder task; offline mechanics check: add ``--llm offline``.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from rsi.gepa import GenericReflectionLM
 from rsi.skillopt import GenericSkillOptLM
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hard_tickets  # noqa: E402
 from live_house_rules import load_example, make_domain  # noqa: E402
 
 
@@ -42,20 +46,35 @@ def rule_of(text: str, label: str) -> str:
     return "other"
 
 
-def models(llm: str, method: str, cache: str):
+def setup(a):
+    """(domain, seed artifact, group(task) for the report, offline task model) for ``--task``."""
+    if a.task == "hard":
+        dom = hard_tickets.make_domain()
+        seed = Artifact({"prompt.md": hard_tickets.SEED_PROMPT})
+        house = set(hard_tickets.HOUSE_RULES)
+        return (
+            dom,
+            seed,
+            (lambda t: "house rules" if t.family in house else "ordinary"),
+            hard_tickets.offline_classifier,
+        )
     ex = load_example()
+    dom = make_domain(ex, a.selection_size)
+    seed = Artifact({"prompt.md": (ex.HERE / "prompt.md").read_text()})
+    return dom, seed, (lambda t: rule_of(t.input, t.target)), ex.offline_classifier
+
+
+def models(llm: str, method: str, cache: str, offline_fn=None):
     if llm == "offline":
-        task = MockLLM(ex.offline_classifier, name="offline-classifier")
+        task = MockLLM(offline_fn, name="offline-classifier")
         return task, (GenericSkillOptLM() if method == "skillopt" else GenericReflectionLM())
     m = rsi.get_llm(llm, cache_dir=cache)
     return m, m
 
 
 def cmd_run(a) -> None:
-    ex = load_example()
-    dom = make_domain(ex, a.selection_size)
-    seed = Artifact({"prompt.md": (ex.HERE / "prompt.md").read_text()})
-    llm_task, llm_opt = models(a.llm, a.method, a.cache)
+    dom, seed, _, offline_fn = setup(a)
+    llm_task, llm_opt = models(a.llm, a.method, a.cache, offline_fn)
     delta = 0.0
     if a.method == "gepa":
         base = Evaluator(dom, llm_task, workers=8).evaluate(seed, "evolve", k=3)
@@ -64,7 +83,7 @@ def cmd_run(a) -> None:
     for s in a.seeds:
         out = Path(a.out) / f"{a.method}_s{s}"
         if a.method == "skillopt":
-            cfg = {"epochs": 2, "batch_size": 11, "max_usd": a.max_usd, "workers": 8, "seed": s}
+            cfg = {"epochs": a.epochs, "batch_size": a.batch_size, "max_usd": a.max_usd, "workers": 8, "seed": s}
         else:
             cfg = {
                 "max_metric_calls": a.rollouts,
@@ -79,29 +98,33 @@ def cmd_run(a) -> None:
 
 
 def cmd_report(a) -> dict:
-    ex = load_example()
-    dom = make_domain(ex, a.selection_size)
-    arms = {"seed": Artifact({"prompt.md": (ex.HERE / "prompt.md").read_text()})}
+    dom, seed, group, offline_fn = setup(a)
+    arms = {"seed": seed}
     for d in sorted(Path(a.out).glob("*_s*")):
         if (d / "best_artifact" / "prompt.md").exists():
             arms[d.name] = Artifact.from_dir(d / "best_artifact")
-    llm_task, _ = models(a.llm, "skillopt", a.cache)
+    llm_task, _ = models(a.llm, "skillopt", a.cache, offline_fn)
     rep = rsi.transfer_report(dom, llm_task, arms, splits=("holdout",), k=2, reference="seed", seed_offset=100)
     ev = Evaluator(dom, llm_task, workers=8, allow_sealed=True, seed_offset=100)  # replays the report's trials
     per_task = {name: ev.evaluate(art, "holdout", k=2).task_scores() for name, art in arms.items()}
     tasks = dom.tasks.tasks
     ids = sorted(per_task["seed"])
-    rules = sorted({rule_of(tasks[t].input, tasks[t].target) for t in ids})
+    rules = sorted({group(tasks[t]) for t in ids})
     out: dict = {"arms": {}, "methods": {}, "rules": rules}
     print(f"\n{'arm':14s} {'holdout':>8s}  gain vs seed [95% CI]   " + "  ".join(r.split(" ->")[0][:12] for r in rules))
     for name in arms:
         row = rep["splits"]["holdout"][name]
         d = row.get("vs_reference") or {}
-        by_rule = {
-            r: float(np.mean([per_task[name][t] for t in ids if rule_of(tasks[t].input, tasks[t].target) == r]))
-            for r in rules
+        by_rule = {r: float(np.mean([per_task[name][t] for t in ids if group(tasks[t]) == r])) for r in rules}
+        fams = sorted({tasks[t].family for t in ids})
+        by_family = {f: float(np.mean([per_task[name][t] for t in ids if tasks[t].family == f])) for f in fams}
+        out["arms"][name] = {
+            "S": row["S"],
+            "vs_seed": d,
+            "rules": by_rule,
+            "families": by_family,
+            "prompt": arms[name]["prompt.md"],
         }
-        out["arms"][name] = {"S": row["S"], "vs_seed": d, "rules": by_rule, "prompt": arms[name]["prompt.md"]}
         gain = f"{d['mean_diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]" if d else "-"
         print(f"{name:14s} {row['S']:8.3f}  {gain:24s} " + "  ".join(f"{by_rule[r]:12.2f}" for r in rules))
     for method in ("skillopt", "gepa"):
@@ -148,7 +171,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default=None)
     ap.add_argument("--llm", default="claude:haiku")
-    ap.add_argument("--selection-size", type=int, default=33)
+    ap.add_argument("--task", choices=("tickets", "hard"), default="tickets")
+    ap.add_argument("--selection-size", type=int, default=33, help="tickets task only")
+    ap.add_argument("--epochs", type=int, default=2, help="SkillOpt epochs")
+    ap.add_argument("--batch-size", type=int, default=11, help="SkillOpt rollout batch")
     ap.add_argument("--rollouts", type=int, default=262, help="GEPA max_metric_calls")
     ap.add_argument("--max-usd", type=float, default=3.0, help="SkillOpt spend cap per run")
     a = ap.parse_args(argv)

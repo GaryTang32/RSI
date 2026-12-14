@@ -124,9 +124,50 @@ report $0.98.
 - To tell the methods apart, the next test needs a task where neither reaches 1.000: harder rules, feedback that does
   not state the rule, or a weaker task model.
 
+### SkillOpt vs GEPA on a harder task, three seeds each (14 Dec 2026)
+
+`experiments/skillopt/hard_tickets.py`, run with `compare_gepa.py --task hard`: 149 tickets from 13 ticket types, 6 of
+them routed by a house rule the seed prompt does not state (unrecognized charge -> account, checkout crash -> billing,
+login error -> account, cancellation -> account, damaged-item refund -> shipping, address change before dispatch ->
+account). The grader's feedback gives only the expected label (`expected 'account', got 'billing'`), so neither
+optimizer can copy a rule from it; it has to infer the rule from which tickets fail. Split 37 practice / 37 selection /
+75 sealed holdout tickets. Claude Haiku as task model and optimizer for both. SkillOpt: paper defaults (strict gate),
+batch 19, 4 epochs, seeds 42, 1, 2 (336 rollouts each). GEPA: noise margin 0.025 from 3 trials of the seed on evolve,
+a 336-rollout budget (356-371 used: it finishes the iteration in progress), seeds 0, 1, 2. Every arm scored on the 75
+holdout tickets, k = 2.
+
+| Arm | Holdout | Gain vs seed [95% CI] | House-rule tickets | Ordinary tickets | Prompt words |
+|---|---|---|---|---|---|
+| seed | 0.727 | | 0.36 | 1.00 | 14 |
+| SkillOpt s42 | 0.913 | +0.187 [+0.107, +0.273] | 0.81 | 0.99 | 246 |
+| SkillOpt s1 | 0.940 | +0.213 [+0.127, +0.307] | 0.89 | 0.98 | 181 |
+| SkillOpt s2 | 0.953 | +0.227 [+0.140, +0.320] | 0.89 | 1.00 | 138 |
+| GEPA s0 | 0.973 | +0.247 [+0.160, +0.340] | 0.94 | 1.00 | 221 |
+| GEPA s1 | 0.920 | +0.193 [+0.087, +0.300] | 0.91 | 0.93 | 466 |
+| GEPA s2 | 0.940 | +0.213 [+0.100, +0.327] | 1.00 | 0.90 | 263 |
+
+- Mean holdout: SkillOpt 0.936 (sd 0.020), GEPA 0.944 (sd 0.027). Seed-averaged gains +0.209 [+0.127, +0.293] and
+  +0.218 [+0.120, +0.320]. SkillOpt minus GEPA, paired over tickets: -0.009 [-0.053, +0.036]. **No significant
+  difference**, now on a task where no run reaches the ceiling.
+- Both methods learned most house rules from label-only feedback (house-rule accuracy 0.36 -> 0.81-1.00).
+- They trade errors differently. GEPA learned the house rules more completely (0.91-1.00 against 0.81-0.89), but two
+  of its three prompts over-applied them and broke ordinary tickets (0.93 and 0.90). SkillOpt's prompts stayed shorter
+  (138-246 words against 221-466) and kept ordinary tickets at 0.98-1.00.
+- SkillOpt s2's kept prompt says "charge inquiries are billing" next to "unrecognized ... charges -> account"; the
+  strict gate accepted the edit because it helped on the selection split. Read the kept skill before deploying it.
+- Budget mattered for GEPA. In a first, flawed run (below) GEPA had about 268 rollouts per seed and averaged 0.856
+  (0.827-0.887, ordinary tickets down to 0.87); with about 361 it averaged 0.944. One budget each, three seeds, so
+  this is an observation, not a measured curve.
+- The first run exposed a bug: `max_usd` counted spend from earlier runs on the same model object, so SkillOpt seed 2
+  stopped after 37 rollouts with the seed prompt (and the GEPA budget, set to the SkillOpt mean, came out at 236). The
+  cap now counts only the run's own spend (`SkillOptEngine.usd_start`, with a regression test); SkillOpt seed 2 and all
+  GEPA seeds were rerun. Spend: first run $10.62 (SkillOpt $4.42, GEPA $3.83, report $2.37), rerun $6.19 (SkillOpt s2
+  $2.39, GEPA $1.93 with part of its calls replayed from the cache, report $1.87).
+
 ## Limitations
 
-- Live runs on one task only (house-rule tickets), where SkillOpt and GEPA both reach the ceiling.
+- Live runs on two ticket-routing tasks only, one model (Claude Haiku), three seeds per method; on both, SkillOpt and
+  GEPA are within noise of each other.
 - One optimizer prompt set; the success, merge-final and meta prompts of the reference were not read, so ours are
   written from the paper's description.
 - The strict gate on a small selection split accepts lucky or bundled edits; the offline AgentQA demo shows a

@@ -317,6 +317,8 @@ excludes zero. Details, intervals and every candidate are in [`demo/`](demo/READ
 | tinylm training script (val_bpb, lower is better) | autoresearch | 2.835 → **2.599** | 2.905 → **2.682** | 2.969 → **2.733** | $0.70 |
 | Support-ticket routing (prompt file), 3 seeds | SkillOpt | n/a | 0.846 → **0.991** | n/a | $2.45 (2 new runs; seed 42 replayed) |
 | Support-ticket routing (prompt file), 3 seeds | GEPA | n/a | 0.846 → **0.991** | n/a | $2.33 |
+| Harder ticket routing (label-only feedback), 3 seeds | SkillOpt | n/a | 0.727 → **0.936** | n/a | ~$2.30 per run |
+| Harder ticket routing (label-only feedback), 3 seeds | GEPA | n/a | 0.727 → **0.944** | n/a | ~$1.30 per run |
 
 These are small task sets (6-12 tasks per split for AgentQA and tinylm, 39 held-out tickets for the routing task), so
 read them as demonstrations rather than benchmarks. The hard
@@ -334,7 +336,10 @@ prompt does not state; 22 practice, 33 selection and 39 sealed held-out tickets,
 optimizer, the same rollout budget for both. Both methods averaged 0.991 on the held-out tickets over three seeds each
 (difference +0.000 [-0.026, +0.026]): four of the six runs reached 1.000, so this task is too easy to separate them.
 The SkillOpt seed-42 run here was its second live run on these tickets; the first, with a 19-ticket selection split,
-reached 0.962 and got the damaged-item refund rule wrong. Details:
+reached 0.962 and got the damaged-item refund rule wrong. On a harder task (149 tickets, six unstated house rules,
+feedback that gives only the expected label, 75 held-out tickets), neither reached the ceiling: SkillOpt averaged
+0.936 and GEPA 0.944 from a seed of 0.727 (difference -0.009 [-0.053, +0.036]). GEPA learned the house rules more
+completely but broke more ordinary tickets; SkillOpt kept shorter prompts. Details:
 [`docs/methods/skillopt/implementation.md`](docs/methods/skillopt/implementation.md).
 
 **More charts:** [`demo/gallery.html`](demo/gallery.html) has 66 interactive charts covering the live runs, the shared core,

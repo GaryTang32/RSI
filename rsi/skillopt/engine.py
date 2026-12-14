@@ -106,6 +106,9 @@ class SkillOptEngine:
         self.ledger = Ledger(self.out_dir / "ledger.jsonl" if self.out_dir else None)
         self.budget = Budget(max_rollouts=config.max_rollouts, max_usd=config.max_usd, max_wall_s=config.max_wall_s)
         self.shadow_usd = 0.0
+        # Models are often shared across runs (several seeds on one object), so the cap counts
+        # only what this run spends, not what the meters held when it started.
+        self.usd_start = float(merged_usage(llm_task, llm_propose)["_total"]["cost_usd"])
         self.stop_reason = ""
         self.state = self._load_state()
 
@@ -190,7 +193,8 @@ class SkillOptEngine:
         return self.seed if skill == self.seed[self.skill_file] else self.seed.with_files({self.skill_file: skill})
 
     def usd(self) -> float:
-        return float(merged_usage(self.llm_task, self.llm_propose)["_total"]["cost_usd"]) - self.shadow_usd
+        total = float(merged_usage(self.llm_task, self.llm_propose)["_total"]["cost_usd"])
+        return total - self.usd_start - self.shadow_usd
 
     def _exhausted(self) -> str | None:
         if self.state["consecutive_infra"] >= self.cfg.max_consecutive_infra_failures:
