@@ -1,10 +1,11 @@
 <h1 align="center">RSI</h1>
 
-<p align="center"><b>Let Claude improve your prompts, agent harness or training script,<br>
-and keep only the changes that hold up on tasks it never saw.</b></p>
+<p align="center"><b>Recursive self-improvement in one skill.<br>
+Point Claude at your prompt, agent, skill file or training script, and keep only the changes that prove themselves.</b></p>
 
-<p align="center">Nine recursive self-improvement methods (GEPA, autoresearch, RRSI, SkillOpt and five more),
-rebuilt from their papers on one guarded loop and packaged as a Claude Code skill.</p>
+<p align="center">Nine RSI methods from recent papers and repos (GEPA, RRSI, SkillOpt, autoresearch and five more) behind one
+command, <code>/rsi-improve</code>. Prototype an idea in minutes, measure it honestly on tasks the loop never saw, and
+ship only what beats the noise.</p>
 
 <p align="center">
   <a href="https://github.com/GaryTang32/RSI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/GaryTang32/RSI/actions/workflows/ci.yml/badge.svg"></a>
@@ -27,12 +28,15 @@ rebuilt from their papers on one guarded loop and packaged as a Claude Code skil
 
 ## Quick start
 
+From idea to evidence in one session: one skill picks the method, runs it with a spend cap and reports the result on
+sealed held-out tasks.
+
 1. In Claude Code, add the skill: `/plugin install rsi --marketplace GaryTang32/RSI`
 2. Ask in your own words: *"Self-improve the prompts in `prompts/` against the labelled examples in `data/eval.csv`."*
 3. Answer a few setup questions (model, spend limit). Claude measures the noise, picks a method, runs it, and reports
    the result on held-out tasks, including "no change beat the noise; your original is kept" when that is the truth.
 
-No Claude Code? Try the loop offline, no API key:
+No Claude Code? Try the loop offline in about 10 seconds, no API key:
 
 ```bash
 pip install "rsi @ git+https://github.com/GaryTang32/RSI"
@@ -50,8 +54,10 @@ Live runs with Claude Haiku as agent and proposer, scored on sealed tasks the lo
 | Agent harness (AgentQA) | Meta-Harness | 0.31 → **0.75** | $1.71 |
 | Training script (tinylm, val_bpb ↓) | autoresearch | 2.905 → **2.682** | $0.70 |
 | Harness, no grader at all | Harness² (k = 3) | 0.50 → **0.95** | $13.83 |
+| Skill / prompt file (support-ticket routing) | SkillOpt, 3 seeds | 0.846 → **0.991** | ~$1.20 per run |
+| Skill / prompt file (support-ticket routing) | GEPA, 3 seeds | 0.846 → **0.991** | ~$0.80 per run |
 
-Small task sets (6-20 tasks), so read these as demonstrations, not benchmarks. **Why trust a kept change:** the grader
+Small task sets (6-39 held-out tasks), so read these as demonstrations, not benchmarks. **Why trust a kept change:** the grader
 is locked, a gain must beat the measured noise, and the held-out tasks stay sealed during the run. A plain "keep it if
 the score went up" loop keeps an unchanged artifact about half the time.
 
@@ -243,7 +249,7 @@ here, copy these from the root of this repo:
 | Path | Needed? | Why |
 |---|---|---|
 | `.claude/skills/rsi-improve/` | required | the skill: `SKILL.md` and the nine method references |
-| `rsi/` | required | the package the skill runs (about 2.8 MB). Copy the whole folder; `rsi/domains/` can be trimmed afterwards (see **Slim core** below) |
+| `rsi/` | required | the package the skill runs (about 3.0 MB). Copy the whole folder; `rsi/domains/` can be trimmed afterwards (see **Slim core** below) |
 | `pyproject.toml` | required | makes `pip install -e .` work and installs the `rsi` command; the only dependency is `numpy` |
 | `LICENSE` | required | MIT: keep the copyright notice (`rsi/` already carries the EvoMap schema notice) |
 | `experiments/` | optional | the `example_new_problem.py` templates the skill points to, and `rsi experiments <method>` |
@@ -271,7 +277,7 @@ them except `agentqa/` and `memoclassify/`, which some methods use as offline de
 ```bash
 cd "$DEST/rsi/domains" && ls | grep -vE '^(__init__.py|agentqa|memoclassify)$' | xargs rm -rf
 ```
-That takes `rsi/` from about 2.8 MB to 2.3 MB. What you give up: the built-in demo problems other than AgentQA
+That takes `rsi/` from about 3.0 MB to 2.4 MB. What you give up: the built-in demo problems other than AgentQA
 (for example `rsi improve --problem bbh` or `bbeh`, and the tiny training script `examples/03_training_script` uses),
 plus the `experiments/` templates and the paper notes in `docs/`. The skill, all nine methods, `rsi.improve` on
 your own `Domain` and the offline check below keep working. Tested in a clean environment: the slim copy imports
@@ -309,8 +315,11 @@ excludes zero. Details, intervals and every candidate are in [`demo/`](demo/READ
 | AgentQA, hard | Meta-Harness | 0.69 → 1.00 | 0.58 → 0.92 | 0.42 → 0.75 | $8.80 |
 | AgentQA, hard | RRSI | 0.63 → 0.63 (kept the seed) | 0.50 → 0.50 | 0.58 → 0.58 | $7.19 |
 | tinylm training script (val_bpb, lower is better) | autoresearch | 2.835 → **2.599** | 2.905 → **2.682** | 2.969 → **2.733** | $0.70 |
+| Support-ticket routing (prompt file), 3 seeds | SkillOpt | n/a | 0.846 → **0.991** | n/a | $2.45 (2 new runs; seed 42 replayed) |
+| Support-ticket routing (prompt file), 3 seeds | GEPA | n/a | 0.846 → **0.991** | n/a | $2.33 |
 
-These are small task sets (6-12 tasks per split), so read them as demonstrations rather than benchmarks. The hard
+These are small task sets (6-12 tasks per split for AgentQA and tinylm, 39 held-out tickets for the routing task), so
+read them as demonstrations rather than benchmarks. The hard
 Meta-Harness gains are large but not significant, and its best harness copied practice answers into its prompts; the
 demo page measures what that leak was worth.
 
@@ -319,6 +328,14 @@ Haiku as agent, improver and selector, accuracy went from 0.50 (the seed harness
 and **0.95 at k = 3** (+0.45 [+0.25, +0.65]); k = 3 beat k = 1 by +0.25 [+0.10, +0.45]. Total spend $13.83. k = 3 runs 12
 agent rollouts per task against the seed's 1; a best-of-n baseline with the same selector gained nothing offline but was
 not run live.
+
+**SkillOpt vs GEPA (support-ticket routing).** Example 01's 94 tickets follow three company routing rules the seed
+prompt does not state; 22 practice, 33 selection and 39 sealed held-out tickets, Claude Haiku as task model and
+optimizer, the same rollout budget for both. Both methods averaged 0.991 on the held-out tickets over three seeds each
+(difference +0.000 [-0.026, +0.026]): four of the six runs reached 1.000, so this task is too easy to separate them.
+The SkillOpt seed-42 run here was its second live run on these tickets; the first, with a 19-ticket selection split,
+reached 0.962 and got the damaged-item refund rule wrong. Details:
+[`docs/methods/skillopt/implementation.md`](docs/methods/skillopt/implementation.md).
 
 **More charts:** [`demo/gallery.html`](demo/gallery.html) has 66 interactive charts covering the live runs, the shared core,
 every method's experiments and the verification work. Each chart says what its numbers show, including claims that did not
@@ -335,11 +352,11 @@ reproduce. Open it in a browser; it is one self-contained file.
 | **SoL-Pi** [arXiv 2609.20519](https://arxiv.org/abs/2609.20519) | token-saving harness mechanisms | capability within tolerance AND an efficiency gain, then a held-out firewall | tokens or dollars are the bottleneck |
 | **Dream-RSI** [arXiv 2609.14858](https://arxiv.org/abs/2609.14858) | the search strategy itself, as code | the policy that replays best over all recorded searches | long, many-attempt discovery searches |
 | **EvoMap** [arXiv 2604.15097](https://arxiv.org/abs/2604.15097) | a shared library of strategy "genes" | per-task validation, then hub ranking (naive or SafeHub) | many agents sharing what they learn |
-
 | **Harness²** [arXiv 2610.14224](https://arxiv.org/abs/2610.14224) | an agent harness, per task, with no grader or labels | none: probes contrast executions, an anonymised selector picks the deliverable, and an experience library carries lessons to later tasks | open-ended tasks with no grader, labels or validation set |
 | **SkillOpt** [arXiv 2605.23904](https://arxiv.org/abs/2605.23904) | one skill document (`SKILL.md`, system instructions) for a frozen agent | at most `L_t` edits per step (cosine 4 -> 2), kept only if the skill scores strictly higher on a selection split; optional noise margin | one portable skill file for a fixed model and harness, with graded tasks |
 
-Not sure? `rsi.recommend(what_changes="prompt", prompts_only=True)` returns a ranked suggestion with its reason.
+Not sure? `rsi.recommend(what_changes="prompts")` (or `"skill"`, `"harness"`, `"script"`) returns a ranked suggestion
+with its reason; `rsi recommend --help` lists the same options on the command line.
 
 ## How each method works
 
@@ -516,7 +533,8 @@ res = rsi.improve(MyDomain(suite), Artifact.from_dir("my_harness/"), method="rrs
 ```
 
 Then measure the noise band on your seed, run, and read `rsi.transfer_report`. Templates:
-`experiments/{gepa,autoresearch,dream-rsi,metaharness-solpi}/example_new_problem.py`.
+`experiments/{gepa,autoresearch,dream-rsi,metaharness-solpi}/example_new_problem.py`; for SkillOpt on a labelled CSV,
+`experiments/skillopt/live_house_rules.py`.
 
 **Using Claude Code?** The bundled skill ([`.claude/skills/rsi-improve`](.claude/skills/rsi-improve/SKILL.md)) walks
 an agent through all of this: pin down the problem, build the domain, measure noise, pick a method, run with a spend
@@ -574,9 +592,9 @@ Recorded output (`results/`, `validation/`, `demo/runs/`) lives on the
 - Everything runs on CPU. The papers' GPU-scale experiments (nanochat, KernelBench, frontier benchmark suites) are
   reproduced qualitatively, on small analogues with known ground truth.
 - Numbers from simulated domains show that a mechanism behaves as claimed. They are not benchmark results.
-- Live results above use 6-12 tasks per split; most intervals are wide.
-- SkillOpt (added December 2026) has one live run with Claude Haiku (house-rule tickets: held-out 0.846 -> 0.962,
-  one seed) and no claims audit yet.
+- Live results above use 6-39 tasks per split; most intervals are wide.
+- SkillOpt (added December 2026) has live runs on one task only (support-ticket routing, where it and GEPA both reach
+  the ceiling) and no claims audit yet; its paper citations are not yet in the skill claim ledger.
 - Some per-method docs (`docs/methods/evomap`, `docs/methods/dream-rsi`) still describe earlier paper versions.
   The skill's method references are checked against the current ones.
 

@@ -6,6 +6,11 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Changed
+- README: the method table renders again (a blank line had split it, hiding the Harness² and SkillOpt rows); the
+  results now include the SkillOpt and GEPA runs on the support-ticket task; the `rsi.recommend` example, package sizes
+  and the SkillOpt limit are up to date.
+
 ## [0.1.5] - 2026-12-13
 
 A three-seed comparison of SkillOpt with GEPA on the house-rule tickets, and the script that runs it. No library
