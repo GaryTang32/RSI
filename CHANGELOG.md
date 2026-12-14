@@ -6,6 +6,16 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+- `experiments/skillopt/hard_tickets.py`: a harder support-ticket task (149 tickets, 13 types, 6 unstated house rules,
+  feedback that gives only the expected label), and `compare_gepa.py --task hard` with per-family accuracy. Live, with
+  Claude Haiku and three seeds each, SkillOpt averaged 0.936 and GEPA 0.944 on 75 held-out tickets (seed 0.727);
+  difference -0.009 [-0.053, +0.036].
+
+### Fixed
+- SkillOpt: `max_usd` counted spend from earlier runs that shared the same model object, so a later seed could stop
+  almost at once. The cap now counts only the run's own spend.
+
 ## [0.1.6] - 2026-12-14
 
 A README update: a new opening and an audit against the current repo. No library changes; upgrading from 0.1.5 needs
