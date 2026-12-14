@@ -6,7 +6,15 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-14
+
+A README update: a new opening and an audit against the current repo. No library changes; upgrading from 0.1.5 needs
+no code changes.
+
 ### Changed
+- README: it now opens with "Recursive self-improvement in one skill", saying what to point the skill at and why
+  (prototype an idea fast, keep only changes that beat the noise on sealed tasks); the Quick start leads with "From
+  idea to evidence in one session".
 - README: the method table renders again (a blank line had split it, hiding the Harness² and SkillOpt rows); the
   results now include the SkillOpt and GEPA runs on the support-ticket task; the `rsi.recommend` example, package sizes
   and the SkillOpt limit are up to date.
@@ -214,7 +222,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/GaryTang32/RSI/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/GaryTang32/RSI/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/GaryTang32/RSI/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/GaryTang32/RSI/compare/v0.1.2...v0.1.3
