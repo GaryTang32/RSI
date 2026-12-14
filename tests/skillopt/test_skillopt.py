@@ -194,6 +194,16 @@ def test_budget_stops_and_a_rerun_resumes(tmp_path):
     assert second.meta["resumed"] and second.meta["n_steps"] > steps and second.stop_reason == "epochs_done"
 
 
+def test_the_spend_cap_counts_only_this_run_on_a_shared_model(tmp_path):
+    """Seeds often share one model object; spend from an earlier run must not eat the next run's cap."""
+    from rsi.core.llm import Usage
+
+    lm = GenericSkillOptLM()
+    lm.meter.add("earlier_run", Usage(cost_usd=5.0))
+    res = run(_domain(), SEED, llm_propose=lm, config=Config(batch_size=6, epochs=1, max_usd=1.0), out_dir=tmp_path)
+    assert res.stop_reason == "epochs_done"
+
+
 def test_sustained_infrastructure_failures_stop_the_run():
     tasks = [Task(f"t{i}", i, i) for i in range(10)]
     suite = TaskSuite(tasks, {"evolve": [f"t{i}" for i in range(6)], "val": [f"t{i}" for i in range(6, 10)]})
