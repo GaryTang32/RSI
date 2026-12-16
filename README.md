@@ -644,8 +644,9 @@ Recorded output (`results/`, `validation/`, `demo/runs/`) lives on the
   reproduced qualitatively, on small analogues with known ground truth.
 - Numbers from simulated domains show that a mechanism behaves as claimed. They are not benchmark results.
 - Live results above use 6-39 tasks per split; most intervals are wide.
-- SkillOpt (added December 2026) has live runs on one task only (support-ticket routing, where it and GEPA both reach
-  the ceiling) and no claims audit yet; its paper citations are not yet in the skill claim ledger.
+- SkillOpt (added December 2026) has live runs on two support-ticket routing tasks only, with Claude Haiku and three
+  seeds per method; on both it is within noise of GEPA. It has no claims audit yet; its paper citations are not yet in
+  the skill claim ledger.
 - Some per-method docs (`docs/methods/evomap`, `docs/methods/dream-rsi`) still describe earlier paper versions.
   The skill's method references are checked against the current ones.
 
