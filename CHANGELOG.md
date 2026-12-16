@@ -6,6 +6,11 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-16
+
+A harder SkillOpt vs GEPA comparison and a fix to SkillOpt's spend cap. Upgrading from 0.1.6 needs no code changes;
+runs that share one model object across several SkillOpt runs now get their full `max_usd` each.
+
 ### Added
 - `experiments/skillopt/hard_tickets.py`: a harder support-ticket task (149 tickets, 13 types, 6 unstated house rules,
   feedback that gives only the expected label), and `compare_gepa.py --task hard` with per-family accuracy. Live, with
@@ -232,7 +237,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/GaryTang32/RSI/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/GaryTang32/RSI/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/GaryTang32/RSI/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/GaryTang32/RSI/compare/v0.1.3...v0.1.4
