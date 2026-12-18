@@ -17,6 +17,7 @@ ship only what beats the noise.</p>
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#adopt-rsi-step-by-step">Adopt</a> ·
   <a href="#results-at-a-glance">Results</a> ·
   <a href="#choose-a-method">Methods</a> ·
   <a href="#5-how-to-use">How to use</a> ·
@@ -42,6 +43,51 @@ No Claude Code? Try the loop offline in about 10 seconds, no API key:
 pip install "rsi @ git+https://github.com/GaryTang32/RSI"
 rsi improve --method rrsi --problem agentqa --llm sim --out runs/demo   # ~10 s, simulated model
 ```
+
+## Adopt RSI: step by step
+
+Three ways in. Most people need only the first.
+
+**A. Install the skill and use it on your project (recommended)**
+
+1. **Check the prerequisites.** Python 3.11+, Claude Code, and a model for live runs: the `claude` CLI logged in (uses
+   your Claude plan) or `ANTHROPIC_API_KEY` (billed per token). See [Prerequisites](#4-prerequisites).
+2. **Install the package** where your project's Python lives:
+   `pip install "rsi @ git+https://github.com/GaryTang32/RSI"`.
+3. **Add the skill** in Claude Code: `/plugin marketplace add GaryTang32/RSI`, then `/plugin install rsi@rsi`. The
+   skill is `/rsi:rsi-improve`.
+4. **Check the wiring offline** (about 10 s, no key, simulated model):
+   `rsi improve --method rrsi --problem agentqa --llm sim --out runs/check`, then `rsi inspect runs/check`.
+5. **Prepare your problem**, the only real work:
+   - **the artifact**: the files the loop may change (`prompts/`, `agent/`, a skill file, `train.py`); everything
+     else stays frozen;
+   - **the tasks**: about 20 practice examples plus held-out examples the loop never sees (a labelled CSV is enough
+     for prompts);
+   - **the grader**: a check outside the artifact, deterministic if possible (exact match, unit tests, a printed
+     metric).
+6. **Ask for it** in Claude Code, in that project: *"Self-improve the prompts in `prompts/` against the labelled
+   examples in `data/eval.csv`. Keep spend under $2."* Claude asks for the model, spend limit and output folder, then
+   measures the noise, picks a method, runs it and reports on the held-out tasks.
+7. **Start small.** Do a $2 smoke run first, then a real budget. An interrupted run resumes from the cache for free.
+8. **Read the result** in `runs/<name>/`: `transfer.json` (before vs after on held-out tasks, with a 95% interval),
+   `best_artifact/` (diff it against your files) and `TRACE.md` (every proposal and why it was kept or rejected).
+   Adopt a change only if it beats the noise on held-out tasks and its edits are generic (no copied answers or task
+   ids). "Nothing beat the noise, original kept" is a valid outcome.
+
+Details: [Install the skill](#3-install-the-skill) and [How to use](#5-how-to-use).
+
+**B. Vendor it into your own (private) repository.** Copy `.claude/skills/rsi-improve/`, `rsi/`, `pyproject.toml`
+and `LICENSE` into your repository, optionally trim `rsi/domains/`, point `pyproject.toml` and the skill's install
+step at your copy, then `pip install -e ".[science]"` and run the offline check above. Exact commands:
+[Adopt it in your own project](#6-adopt-it-in-your-own-project).
+
+**C. Use it from Python, without the skill.** Wrap your problem as a `Domain` with `execute` (run the artifact on one
+task) and `grade` (score plus feedback text), then call `rsi.improve(...)`. See
+[Bring your own problem](#bring-your-own-problem) and the templates in `experiments/*/example_new_problem.py`.
+
+Not sure which method fits? A prompt or a single skill file usually suits GEPA or SkillOpt, an agent harness RRSI or
+Meta-Harness, a training script with a metric autoresearch, and a task with no grader Harness². `rsi methods` lists
+all nine; see [Choose a method](#choose-a-method).
 
 ## Results at a glance
 
@@ -598,8 +644,9 @@ Recorded output (`results/`, `validation/`, `demo/runs/`) lives on the
   reproduced qualitatively, on small analogues with known ground truth.
 - Numbers from simulated domains show that a mechanism behaves as claimed. They are not benchmark results.
 - Live results above use 6-39 tasks per split; most intervals are wide.
-- SkillOpt (added December 2026) has live runs on one task only (support-ticket routing, where it and GEPA both reach
-  the ceiling) and no claims audit yet; its paper citations are not yet in the skill claim ledger.
+- SkillOpt (added December 2026) has live runs on two support-ticket routing tasks only, with Claude Haiku and three
+  seeds per method; on both it is within noise of GEPA. It has no claims audit yet; its paper citations are not yet in
+  the skill claim ledger.
 - Some per-method docs (`docs/methods/evomap`, `docs/methods/dream-rsi`) still describe earlier paper versions.
   The skill's method references are checked against the current ones.
 
