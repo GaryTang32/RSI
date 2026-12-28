@@ -42,6 +42,7 @@ from .llm import (
 from .regression import describe_regressions, regression_report
 from .run import Budget, ImprovementResult, transfer_report, usd_of
 from .sandbox import RunResult, call_function, run_cmd, run_python
+from .savings import describe_savings, savings_report
 from .stats import (
     NoiseEstimate,
     beta_lcb,

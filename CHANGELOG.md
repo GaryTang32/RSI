@@ -6,7 +6,17 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+
+- `transfer_report` and `rsi improve` say what a version saves per run, in tokens and dollars with intervals, and after how
+  many runs the search is paid back (`savings`; pass `search_usage={"rrsi": res.usage}` from Python).
+- autoresearch: `keep_rule="paired"` runs the candidate and the current best in turns, so a machine that gets faster or
+  slower during a run cannot make a useless change look good. Off by default; it needs more runs per idea.
+
 ### Fixed
+
+- `res.usage["_total"]` left out the task model for Meta-Harness and SoL-Pi (often reporting 0 tokens), gave no token count
+  for Dream, and counted free cache replays for RRSI and GEPA. It now covers every method's task and proposer calls once.
 
 - Skill: the spend-cap advice named two methods that stop on dollars; six do (rrsi, gepa, evomap, harness2, autoresearch,
   skillopt).

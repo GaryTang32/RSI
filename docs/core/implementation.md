@@ -48,6 +48,7 @@ The spec for this slug is `docs/guide/ARCHITECTURE.md`: its component list and i
 | Leakage critic (denylist on added lines + LLM, fails closed) | `critic.py` | `test_core_editors_critic`, `test_core_generic` (a leaked task id is rejected) | - |
 | Sandbox (timeouts, rlimits) | `sandbox.py` | `test_core_sandbox_run`, `test_core_regressions` | - |
 | Budget / ImprovementResult / transfer_report | `run.py` | `test_core_sandbox_run`, `test_core_generic` | - |
+| Savings and break-even; one meaning for `usage["_total"]` | `savings.py`, `llm.loop_total` | `test_core_savings`, `test_usage_totals` | - |
 | AgentQA domain + SimModel | `domains/agentqa` | `test_agentqa_*` | `core_calibration` (AgentQA arm, sim and live) |
 | Contract 1: `Config` + `run(...) -> ImprovementResult` | `run.py` | `test_core_generic.mini_loop` is a 40-line method in this pattern | - |
 | Contract 2: frozen things stay frozen | sealing, grading only in `Domain.grade`, AgentQA tamper tripwire | `test_agentqa_integrity` | - |
@@ -208,6 +209,31 @@ about nine times in ten. Read `broke` and `fell` whatever the flag says.
 to `self_noise`; when the new version solves it every time, its loss is zero and `excess_loss` goes down, which can cancel
 real breakage elsewhere. Example: 20 always-solved tasks of which 4 break, plus 20 half-solved tasks that all get fixed,
 gives `excess_loss` -0.15 and no flag, while `broke` still lists the 4. The table above does not cover this case.
+
+## Savings and break-even: `rsi/core/savings.py`
+
+A cheaper version is only worth its search if it runs often enough. `transfer_report(..., search_usage={"rrsi": res.usage})`
+adds `savings` to every arm, and `rsi improve` prints it. For tokens and for dollars it gives:
+
+- `saved`, the mean saving per run of a task, paired by task, with a 95% bootstrap interval, and `saved_frac`, the share;
+- `break_even` = what the search spent / `saved`: the runs needed to pay the search back, with the range that follows from
+  the interval. It is None when nothing is saved, and `break_even_hi` is None when the interval reaches zero, because the
+  search may then never pay back.
+
+The break-even count is the one used by [arXiv 2612.22689](https://arxiv.org/abs/2612.22689); the intervals are ours.
+Five things to know when reading it:
+
+- **It ignores quality.** Read it next to the score; the console line says so when the score fell.
+- **Dollars are the fairer unit** when the proposer is a dearer model than the task model. Prefer them if both are given.
+- **Trials that report no tokens are left out**, not counted as free. A domain that never reports tokens gives None.
+- **Replies replayed from a cache are not counted as spend**, so a search re-run from its cache looks cheaper than it was.
+- **Use fresh model objects for each run.** A run's usage counts everything its models were used for since they were
+  created, so a model shared by two runs charges the first run's calls to the second as well.
+
+`usage["_total"]` now means the same for every method: the loop's task-model and proposer calls, each counted once,
+without cache replays (`rsi.core.llm.loop_total`). Before, Meta-Harness and SoL-Pi left out the task model, Dream gave no
+token count, and RRSI and GEPA counted replayed tokens. SkillOpt, EvoMap, RRSI and autoresearch may still include what
+their held-out monitor or audit spent.
 
 ## Live smoke
 

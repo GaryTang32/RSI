@@ -39,7 +39,7 @@ class BudgetExhausted(RuntimeError):
 
 
 def merge_usage(*snapshots: dict) -> dict:
-    """Sum per-role usage snapshots (``UsageMeter.snapshot`` dicts)."""
+    """Sum per-role usage snapshots (``UsageMeter.snapshot`` dicts); ``_total`` leaves out cache replays."""
     out: dict[str, dict] = {}
     for snap in snapshots:
         for role, u in (snap or {}).items():
@@ -51,7 +51,9 @@ def merge_usage(*snapshots: dict) -> dict:
             for k in acc:
                 acc[k] += u.get(k, 0)
     tot = Usage()
-    for u in out.values():
+    for role, u in out.items():
+        if role.endswith(":cached"):
+            continue
         tot = tot + Usage(u["calls"], u["input_tokens"], u["output_tokens"], u["cost_usd"], u["latency_s"])
     for u in out.values():
         u["total_tokens"] = u["input_tokens"] + u["output_tokens"]

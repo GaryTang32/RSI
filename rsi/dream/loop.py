@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..core.artifact import Artifact
 from ..core.ledger import Ledger, Node
-from ..core.llm import LLM, get_llm
+from ..core.llm import LLM, get_llm, loop_total
 from ..core.run import ImprovementResult
 from ..trace import RunTracer, ShadowMonitor
 from .agent import (
@@ -474,6 +474,7 @@ class DreamRSILoop:
         usage = llm_usage(*self.llms)
         usage["_cost"] = self.meter.snapshot()
         usage["_total"] = {
+            **loop_total(*self.llms),
             "agent_calls": self.meter.agent_calls,
             "developer_calls": self.meter.developer_calls,
             "usd": self.meter.agent_usd + self.meter.developer_usd,

@@ -247,7 +247,7 @@ runs the loop with a cache so an interrupted run resumes for free.
 |---|---|
 | `summary.json` | method, rounds run, why it stopped, first and last scores, tokens and cost |
 | `best_artifact/` | the improved files, ready to diff against your original |
-| `transfer.json` | seed vs final on the practice, held-out and different-kind tasks, with a paired 95% interval of the gain (`rsi improve` writes it; from Python call `rsi.transfer_report`; Harness² writes `report.json` instead). Also lists the tasks the change broke, under `regressions` |
+| `transfer.json` | seed vs final on the practice, held-out and different-kind tasks, with a paired 95% interval of the gain (`rsi improve` writes it; from Python call `rsi.transfer_report`; Harness² writes `report.json` instead). Also lists the tasks the change broke, under `regressions`, and what each run saves and how many runs pay the search back, under `savings` |
 | `trace.jsonl` → `TRACE.md` | every round: what was proposed, the actual diff, per-task scores, the keep/reject arithmetic (`rsi inspect runs/<name>` renders it) |
 
 Claude's report gives seed vs final on the practice, held-out and different-kind tasks with their intervals, the
@@ -468,7 +468,8 @@ flowchart LR
     B --> L
     L -.-> T
 ```
-`keep_rule="rigor"` (repeated runs) or a noise-band gate replaces "better on one run".
+`keep_rule="rigor"` (repeated runs), `keep_rule="paired"` (old and new run in turns, for a machine whose speed drifts) or a
+noise-band gate replaces "better on one run".
 </details>
 
 <details>

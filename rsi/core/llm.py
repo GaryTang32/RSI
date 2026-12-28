@@ -148,6 +148,17 @@ def merged_usage(*llms: LLM | None) -> dict:
     return out
 
 
+def loop_total(*llms: LLM | None) -> dict:
+    """Usage of distinct LLM objects as one total, without cache replays (free) or the shadow monitor's calls."""
+    roles = merged_usage(*llms)
+    tot = _zero_usage()
+    for role, u in roles.items():
+        if role != "_total" and not role.endswith(":cached") and not role.startswith("shadow:"):
+            for k in tot:
+                tot[k] += u[k]
+    return tot
+
+
 class MockLLM(LLM):
     """Deterministic LLM: ``responder(prompt, system, seed, call_index) -> str``; tokens estimated from text."""
 

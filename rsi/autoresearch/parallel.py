@@ -20,6 +20,11 @@ class ParallelAutoresearchLoop(AutoresearchLoop):
     def __init__(self, *args, pool: Executor | None = None, **kw) -> None:
         super().__init__(*args, **kw)
         w = max(1, self.cfg.workers)
+        if self.keep.paired and w > 1:
+            raise ValueError(
+                "keep_rule='paired' needs workers=1: runs in flight at the same time compete for the machine, so a "
+                "pair would not be run under equal conditions"
+            )
         if pool is None:
             pool = (
                 FakeSlurmExecutor(nodes=w, spool_dir=self.out / "slurm")

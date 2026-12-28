@@ -196,6 +196,10 @@ class AutoresearchLoop:
         base = self.cfg.run_seed
         return [base + i for i in range(n)] if self.keep.vary_seed else [base] * n
 
+    def _solo_runs(self) -> int:
+        """Runs of a kept version on its own: one for a paired rule, which re-runs it next to every candidate."""
+        return 1 if self.keep.paired else self.keep.repeats
+
     def usd(self) -> float:
         return float(sum(l.meter.total().cost_usd for l in self.llms))
 
@@ -540,7 +544,7 @@ class AutoresearchLoop:
         """Run the unmodified files (status keep); a baseline that stays broken after fixes raises."""
         art = self.inc["artifact"]
         vals, outs = [], []
-        for i, s in enumerate(self._seeds(self.keep.repeats)):
+        for i, s in enumerate(self._seeds(self._solo_runs())):
             o = self._run(art, s, f"baseline_{i}")
             outs.append(o)
             self._trace_eval(f"baseline_{i}", o, "baseline")
@@ -652,7 +656,7 @@ class AutoresearchLoop:
         """Re-run a kept artifact on the current validation epoch; None when every run fails."""
         vals = [
             self._run(art, s, f"rescore_{self.val_epoch}_{tag}{i}").metric
-            for i, s in enumerate(self._seeds(self.keep.repeats))
+            for i, s in enumerate(self._seeds(self._solo_runs()))
         ]
         vals = [v for v in vals if v is not None]
         if not vals:
@@ -787,6 +791,30 @@ class AutoresearchLoop:
         self._trace_eval(name, outcome, "experiment")
         return self._settle(ctx, cand, desc, sha, outcome, emeta, name, committed=True)
 
+    def _run_pairs(self, cand: Artifact, first: RunOutcome, name: str) -> tuple[list, list, str]:
+        """Run candidate and incumbent in turns; ``first`` is the candidate's run of pair 0.
+
+        Returns the candidate's outcomes, the incumbent's, and why the pairs stopped early ("" if they did not).
+        """
+        outs: dict[str, list[RunOutcome]] = {"candidate": [first], "incumbent": []}
+        arts = {"candidate": cand, "incumbent": self.inc["artifact"]}
+        n = self.keep.repeats
+        for i, seed in enumerate(self._seeds(n)):
+            for side in ("candidate", "incumbent") if i % 2 == 0 else ("incumbent", "candidate"):
+                if i == 0 and side == "candidate":
+                    continue
+                o = self._run(arts[side], seed, f"{name}_p{i}_{side}")
+                self._trace_eval(f"{name}_p{i}_{side}", o, f"pair {i + 1} of up to {n}: {side}")
+                outs[side].append(o)
+                if o.crashed:
+                    why = "the current best failed to re-run" if side == "incumbent" else "the candidate crashed"
+                    return outs["candidate"], outs["incumbent"], f"{why} in pair {i + 1}"
+            gains = self.keep.gains(*([o.metric for o in outs[s]] for s in outs), self.task.direction)
+            if i + 1 < n and not self.keep.undecided(gains):
+                why = f"after {i + 1} of {n} pairs the rest could not reach {self.keep.confidence:.0%} confidence"
+                return outs["candidate"], outs["incumbent"], why
+        return outs["candidate"], outs["incumbent"], ""
+
     def _settle(
         self,
         ctx: AgentContext,
@@ -864,7 +892,22 @@ class AutoresearchLoop:
         vals, outs = [outcome.metric], [outcome]
         ref = self.keep.reference(self.inc["samples"], [s for _, s in self.keeps], self.task.direction)
         status_override = None
-        if self.keep.repeats > 1 and not self.keep.early_reject(vals[0], ref, self.task.direction):
+        stopped = ""  # why a multi-run rule got fewer runs than it needs
+        if self.keep.paired:
+            outs, inc_outs, stopped = self._run_pairs(cand, outcome, name)
+            vals = [o.metric for o in outs if not o.crashed]
+            inc_vals = [o.metric for o in inc_outs if not o.crashed]
+            emeta["paired"] = {"candidate": vals, "incumbent": inc_vals, **({"stopped": stopped} if stopped else {})}
+            if outs[-1].crashed:
+                status_override = "crash"
+                emeta["crash_kind"] = self.policy.kind(outs[-1])
+            ref = Samples(
+                inc_vals,
+                memory_gb=float(np.max([o.memory_gb for o in inc_outs])) if inc_outs else 0.0,
+                loc=self.inc["samples"].loc,
+                artifact_id=self.inc["artifact"].id,
+            )
+        elif self.keep.repeats > 1 and not self.keep.early_reject(vals[0], ref, self.task.direction):
             for i, s in enumerate(seeds[1:], start=1):
                 o = self._run(cand, s, f"{name}_r{i}")
                 outs.append(o)
@@ -892,8 +935,9 @@ class AutoresearchLoop:
         verdict = None
         if status_override:
             status = status_override
-        elif self.keep.repeats > 1 and len(vals) < self.keep.repeats:
+        elif stopped or (self.keep.repeats > 1 and len(vals) < self.keep.repeats):
             status = "discard"
+            stopped = stopped or "first run no better than the reference"
             emeta["early_reject"] = True
         else:
             verdict = self.keep.decide(samples, ref, kctx)
@@ -920,11 +964,7 @@ class AutoresearchLoop:
                 "over_budget": outcome.over_budget,
                 "verdict_details": verdict.details if verdict is not None else None,
             }
-            reason = (
-                verdict.reason
-                if verdict is not None
-                else (status_override or "early reject: first run no better than the reference")
-            )
+            reason = verdict.reason if verdict is not None else (status_override or f"early reject: {stopped}")
             self.tracer.gate(self.n_rounds, name, status == "keep" and not outcome.over_budget, reason, math_)
         if status == "keep" and outcome.over_budget:
             status = "discard"
@@ -961,7 +1001,7 @@ class AutoresearchLoop:
                 verdict=verdict,
                 meta=emeta,
             )
-            why = verdict.reason if verdict is not None else (status_override or "early reject (first run no better)")
+            why = verdict.reason if verdict is not None else (status_override or f"early reject ({stopped})")
             if verdict is not None and verdict.accept and outcome.over_budget:
                 why = f"rule accepted ({verdict.reason}) but the run was over budget"
             self._trace_decision(node, before, f"{status}: {why}; git reset to {str(self.inc.get('sha', ''))[:7]}")
@@ -1175,7 +1215,7 @@ def run(
     if loop.keep.name in NOISE_BLIND_RULES:
         warnings.warn(
             f"autoresearch: keep rule {loop.keep.name!r} keeps any improvement on one run, including luck; "
-            "pass keep_rule='rigor' (or a Gate) and noise_runs >= 2 to require a gain beyond the noise",
+            "pass keep_rule='rigor' or 'paired' (or a Gate and noise_runs >= 2) to require a gain beyond the noise",
             stacklevel=2,
         )
     return loop.run()

@@ -19,8 +19,8 @@ Found while writing `examples/`:
   method the same noise-band option, measured at the granularity it compares on (GEPA compares 3-example minibatches).
 - **Clear counters.** `meta["analysis"]["n_keep"]` counts the baseline as a keep; GEPA's `n_accepted` counts children
   accepted into the pool, not edits in `res.best`. Rename or document them. **good first issue**
-- **Total spend in one place.** `res.usage` leaves out the noise measurement and `transfer_report`, and adding the task
-  and proposer meters double-counts when they are the same object. **good first issue**
+- **Total spend in one place.** `res.usage["_total"]` now covers the task model and the proposer once each, but leaves out
+  the noise measurement and `transfer_report`, and some methods include their monitor's spend. **good first issue**
 - **Consistent reruns.** Reusing an `out_dir` resumes for GEPA but fails without `overwrite=True` for autoresearch.
 - **A headroom check in the API.** Example 01 stops before the loop when the seed is already within the noise band of
   the top score; `rsi.improve` could warn the same way for every method.

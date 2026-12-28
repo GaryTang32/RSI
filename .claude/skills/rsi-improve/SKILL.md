@@ -138,7 +138,8 @@ import rsi
 res = rsi.improve(dom, seed, method="rrsi", llm_task=llm, llm_propose="claude:haiku",
                   config={"T": 8}, out_dir="runs/my-rrsi")
 res.save()
-report = rsi.transfer_report(dom, llm, {"seed": res.baseline, "rrsi": res.best}, k=2)   # where YOU read the sealed splits
+report = rsi.transfer_report(dom, llm, {"seed": res.baseline, "rrsi": res.best}, k=2,   # where YOU read the sealed splits
+                             search_usage={"rrsi": res.usage})
 ```
 Before a live run:
 - **Cap the spend.** Pass `budget=Budget(max_usd=...)` to rrsi, gepa, evomap or harness2; set `max_usd` in the config of
@@ -168,6 +169,9 @@ decision, state, and shadow held-out scores (never shown to the loop). Check tha
 Name the tasks the change broke, even when the mean went up: `transfer_report` gives each arm `regressions`, with
 `broke` (tasks), `fell` (families) and `regressed` (True when the losses exceed the original's own run-to-run noise;
 None with `k=1`, so use `k=2` or more). `regressed: False` does not mean nothing broke: small splits miss real damage.
+
+Say whether the search pays for itself: `savings` gives tokens and dollars saved per run and `break_even`, the runs until
+the search is paid back (None: nothing saved, or the spend is unknown). It ignores quality, so give the score with it.
 
 Give baseline vs final on evolve, holdout and ood with the paired CI from `transfer_report`, tokens per task,
 dollars, and what the kept edits actually were. If nothing was kept, or the final harness is the seed, lead with that:
