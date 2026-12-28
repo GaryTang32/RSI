@@ -6,6 +6,12 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-28
+
+A check that shows which tasks a change broke, sandbox limits that hold from the program's first instruction, and
+independent retests of RRSI and Harness² in the docs. Upgrading from 0.1.7 needs no code changes; use `--k 2` or more
+to get a verdict from the regression check.
+
 ### Added
 
 - **Regression check**: `rsi.core.regression_report` lists the tasks a change broke and says whether the losses exceed
@@ -253,7 +259,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/GaryTang32/RSI/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/GaryTang32/RSI/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/GaryTang32/RSI/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/GaryTang32/RSI/compare/v0.1.4...v0.1.5
