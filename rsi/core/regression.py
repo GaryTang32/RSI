@@ -1,7 +1,7 @@
 """Which tasks did an edit break? A gain in the mean can hide them, so this counts losses apart from gains.
 
-The quantities follow the "Error Book" of Li et al. (arXiv 2612.16674, Section 3.1, Eq. 1-3), written from the paper's
-equations. Reporting only: nothing here feeds a loop or a gate.
+The quantities follow Li et al., Error Books (arXiv 2612.16674, Section 3.1, Eq. 1-3), written from the paper's
+equations; its repair step is not implemented. Reporting only: nothing here feeds a loop or a gate.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def regression_report(parent: EvalResult, cand: EvalResult, *, min_change: float
     - ``excess_loss`` = ``loss - self_noise``, with a 95% bootstrap interval over tasks (``lo``, ``hi``).
 
     ``regressed`` is True when the whole interval is above zero, False when it is not (which is not proof that nothing
-    broke: a few broken tasks stay inside the interval), and None when it cannot be judged: one trial per task, or
+    broke: a few broken tasks stay inside the interval, and fixing noisy tasks lowers ``excess_loss``), and None when it cannot be judged: one trial per task, or
     scores outside [0, 1]; ``note`` then says why. ``broke`` and ``fixed`` list the tasks whose mean moved by at least
     ``min_change``, largest first; ``fell`` gives each task family whose mean fell, worst first. Read both even when
     ``regressed`` is False: damage confined to one family is easy to miss in a test over all tasks.

@@ -1,0 +1,347 @@
+[
+ {
+  "claim": "Title",
+  "page": 1,
+  "quote": "HarnessWorld: Learning to Look Ahead for Efficient...Recursive Self-Improvement of Agent Harnesses"
+ },
+ {
+  "claim": "First author",
+  "page": 1,
+  "quote": "Jiakang Yu"
+ },
+ {
+  "claim": "Institutions",
+  "page": 1,
+  "quote": "Southern University of Science and Technology...Jianghan University...Shanghai University of Finance and Economics...Beihang University"
+ },
+ {
+  "claim": "arXiv id, version, date",
+  "page": 1,
+  "quote": "arXiv:2612.15249v1 [cs.AI] 9 Dec 2026"
+ },
+ {
+  "claim": "Behaviour summary",
+  "page": 3,
+  "quote": "duces a natural-language summary of agent be-"
+ },
+ {
+  "claim": "Up to 4 edits, 10 rounds",
+  "page": 6,
+  "quote": "rounds with at most K = 4 candidate edits per"
+ },
+ {
+  "claim": "The model predicts behaviour and performance",
+  "page": 3,
+  "quote": "For each candidate edit, the World Model predicts"
+ },
+ {
+  "claim": "Follow-up edits from predicted states",
+  "page": 5,
+  "quote": "the Proposer samples a continuation"
+ },
+ {
+  "claim": "Depth 4 AppWorld, 3 ScienceWorld",
+  "page": 6,
+  "quote": "depth of D = 4 on AppWorld and D = 3 on...ScienceWorld."
+ },
+ {
+  "claim": "Weighted average of predicted scores",
+  "page": 5,
+  "quote": "The value of candidate k is the weighted average"
+ },
+ {
+  "claim": "Only the first edit is really tested",
+  "page": 1,
+  "quote": "It evaluates only the first edit"
+ },
+ {
+  "claim": "Keep rule on two splits",
+  "page": 6,
+  "quote": "primary score on each split and strictly improve...on at least one."
+ },
+ {
+  "claim": "Only the LoRA adapter is trained",
+  "page": 6,
+  "quote": "train only the World Model’s LoRA adapter param-"
+ },
+ {
+  "claim": "Learns from accepted and rejected edits",
+  "page": 6,
+  "quote": "The experience set includes transitions from both"
+ },
+ {
+  "claim": "What can be edited: tools, middleware, subagents, skills",
+  "page": 13,
+  "quote": "build_tools...middleware_policy...build_subagents,...build_skills, skill_bundle"
+ },
+ {
+  "claim": "What can be edited: permissions",
+  "page": 13,
+  "quote": "build_permissions,"
+ },
+ {
+  "claim": "What can be edited: prompts",
+  "page": 13,
+  "quote": "build_system_prompt,"
+ },
+ {
+  "claim": "2 rollouts per task",
+  "page": 11,
+  "quote": "Each task is evaluated using Reval = 2 independent"
+ },
+ {
+  "claim": "Held-out scores are used to accept edits",
+  "page": 6,
+  "quote": "held-out split inform candidate acceptance during"
+ },
+ {
+  "claim": "GPU hours include predictions and training",
+  "page": 11,
+  "quote": "World Model inference (including lookahead), and...online updates."
+ },
+ {
+  "claim": "Same backbone in all roles",
+  "page": 12,
+  "quote": "Descriptor, and World Model use Qwen3.8-27B"
+ },
+ {
+  "claim": "Full Evaluation tests every candidate",
+  "page": 6,
+  "quote": "Evaluation evaluates every valid candidate harness"
+ },
+ {
+  "claim": "Start scores",
+  "page": 7,
+  "quote": "Initial Harness (H0 ) 29.4 38.6 33.0 — — 39.8 34.5 38.0"
+ },
+ {
+  "claim": "Full Evaluation row",
+  "page": 7,
+  "quote": "Full Evaluation 55.6 71.9 61.9 8,634 162.6 49.4 46.9 48.6 10,440 84.2"
+ },
+ {
+  "claim": "HarnessWorld row",
+  "page": 7,
+  "quote": "HarnessWorld 58.9 71.1 63.6 3,234 90.7 51.8 45.1 49.5 3,960 48.1"
+ },
+ {
+  "claim": "AppWorld 90 held-in (147 in all with the 57)",
+  "page": 6,
+  "quote": "tion split. AppWorld contains 90 held-in tasks and"
+ },
+ {
+  "claim": "AppWorld 57 held-out",
+  "page": 6,
+  "quote": "57 held-out tasks. ScienceWorld contains 120 held-"
+ },
+ {
+  "claim": "ScienceWorld 60 held-out (180 in all)",
+  "page": 6,
+  "quote": "in and 60 held-out task instances."
+ },
+ {
+  "claim": "Unseen test: 168 tasks",
+  "page": 13,
+  "quote": "We reserve all 168 tasks in the official"
+ },
+ {
+  "claim": "Unseen test start 34.8 (27B)",
+  "page": 14,
+  "quote": "Initial Harness (H0 ) 38.6 34.8"
+ },
+ {
+  "claim": "Unseen test 58.9 (27B)",
+  "page": 14,
+  "quote": "HarnessWorld 71.1 58.9"
+ },
+ {
+  "claim": "Unseen test start 11.0 (9B)",
+  "page": 14,
+  "quote": "Initial Harness (H0 ) 13.2 11.0"
+ },
+ {
+  "claim": "Unseen test 18.2 (9B)",
+  "page": 14,
+  "quote": "HarnessWorld 20.2 18.2"
+ },
+ {
+  "claim": "Open question stated by the authors",
+  "page": 9,
+  "quote": "to measure how often deeper lookahead changes"
+ },
+ {
+  "claim": "... and the GPU cost",
+  "page": 9,
+  "quote": "the additional GPU cost."
+ },
+ {
+  "claim": "Round 9 vs round 5",
+  "page": 8,
+  "quote": "World first reaches its final TGC of 63.6% in...round 9, while Full Evaluation first reaches 61.9%...in round 5."
+ },
+ {
+  "claim": "Figure 3 plots score against cumulative GPU hours; about 82 and 85 are our reading of its markers",
+  "page": 8,
+  "quote": "versus cumulative GPU hours. Each curve starts with the initial harness evaluation"
+ },
+ {
+  "claim": "44.2% GPU saving",
+  "page": 7,
+  "quote": "of 44.2%."
+ },
+ {
+  "claim": "Rank correlation 0.22, error 8.39, 60% hit rate",
+  "page": 7,
+  "quote": "HarnessWorld 3.78 60 0.22 8.39"
+ },
+ {
+  "claim": "Best edit in 6 of 10 pools, against 5",
+  "page": 8,
+  "quote": "TGC in 6 of the 10 AppWorld candidate pools...compared with 5 for Frozen WM"
+ },
+ {
+  "claim": "Regret cut 0.33",
+  "page": 8,
+  "quote": "after four and six transitions and reaches 0.33 held-"
+ },
+ {
+  "claim": "Depth 2",
+  "page": 13,
+  "quote": "2 52.8 63.2 56.8 81.8"
+ },
+ {
+  "claim": "Depth 3",
+  "page": 13,
+  "quote": "3 55.6 71.9 61.9 84.8"
+ },
+ {
+  "claim": "Depth 4",
+  "page": 13,
+  "quote": "4 (default) 58.9 71.1 63.6 90.7"
+ },
+ {
+  "claim": "Depth 5",
+  "page": 13,
+  "quote": "5 55.0 66.7 59.5 92.4"
+ },
+ {
+  "claim": "Overall is the mean of the two splits used in evolution",
+  "page": 6,
+  "quote": "ble 1, Overall is the average of the scores on the two...splits used during evolution"
+ },
+ {
+  "claim": "In-prompt memory version 50.0%",
+  "page": 7,
+  "quote": "In-Context Memory WM 42.8 61.4 50.0"
+ },
+ {
+  "claim": "Untrained one-step version 43.2%",
+  "page": 7,
+  "quote": "Frozen WM (Pointwise) 41.1 46.5 43.2"
+ },
+ {
+  "claim": "Our HarnessWorld is a synthetic domain",
+  "file": "rsi/domains/harnessworld/__init__.py",
+  "quote": "a synthetic harness-evolution domain with analytic ground truth, plus offline mock LLMs"
+ },
+ {
+  "claim": "Catalogue with true effects",
+  "file": "rsi/domains/harnessworld/world.py",
+  "quote": "tasks, a mechanism catalog with true effects and token costs"
+ },
+ {
+  "claim": "Built from our RRSI spec",
+  "file": "docs/methods/rrsi/implementation.md",
+  "quote": "HarnessWorld follows spec §9.2 Tier 1 [inferred design]"
+ },
+ {
+  "claim": "Section 4 is where a note would go",
+  "file": "docs/methods/rrsi/implementation.md",
+  "quote": "## 4. HarnessWorld (the Tier-1 domain)"
+ },
+ {
+  "claim": "rrsi tests every screened candidate, default 2",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "m candidates per round (paper: 2), each scored on the whole evolve split"
+ },
+ {
+  "claim": "metaharness tests every candidate, default 2",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "`k=2` candidates per iteration"
+ },
+ {
+  "claim": "metaharness has no keep rule",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "no keep rule: every valid candidate is kept"
+ },
+ {
+  "claim": "metaharness proposer reads all traces",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "the proposer reads all past code, scores and raw traces"
+ },
+ {
+  "claim": "solpi: one candidate per step",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "one mechanism and one candidate per step"
+ },
+ {
+  "claim": "solpi ranks ideas by avoidable work",
+  "file": "rsi/solpi/research.py",
+  "quote": "Share of avoidable work the idea targets, from base trajectories"
+ },
+ {
+  "claim": "rrsi checks the proposer's predicted tasks after evaluation",
+  "file": "rsi/rrsi/attribution.py",
+  "quote": "each declared edit's predicted tasks checked against the evaluation"
+ },
+ {
+  "claim": "solpi uses holdout once per frozen candidate",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "each frozen candidate runs once on holdout"
+ },
+ {
+  "claim": "dream replays with no agent or grader calls",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "replayed over every recorded search tree with no agent or grader calls"
+ },
+ {
+  "claim": "dream cannot score something nobody ran",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "replay cannot show new discoveries"
+ },
+ {
+  "claim": "rrsi noise floor",
+  "file": "rsi/core/gates.py",
+  "quote": "RRSI floor S' >= S* - delta"
+ },
+ {
+  "claim": "rrsi cost rule",
+  "file": "rsi/core/gates.py",
+  "quote": "RRSI cost rule, dC = (C' - C) / C"
+ },
+ {
+  "claim": "solpi gate",
+  "file": "rsi/core/gates.py",
+  "quote": "SoL-Pi: every ``capability`` metric within its tol AND some ``efficiency`` metric saves more than its minimum."
+ },
+ {
+  "claim": "rrsi keeps rejected edits as text for the proposer",
+  "file": ".claude/skills/rsi-improve/methods/rrsi.md",
+  "quote": "rejected mechanisms stay negative evidence"
+ },
+ {
+  "claim": "rrsi leakage critic",
+  "file": ".claude/skills/rsi-improve/methods/rrsi.md",
+  "quote": "a leakage critic on the diff before any evaluation"
+ },
+ {
+  "claim": "Sealed splits",
+  "file": "rsi/core/tasks.py",
+  "quote": "SEALED_SPLITS = (\"holdout\", \"ood\", \"test\")"
+ },
+ {
+  "claim": "Only numpy is required",
+  "file": "pyproject.toml",
+  "quote": "dependencies = [\"numpy>=1.24\"]"
+ }
+]

@@ -181,11 +181,11 @@ R = 5.
 
 A higher mean can hide tasks that an edit broke. `regression_report(parent, cand)` counts losses apart from gains, and
 `transfer_report` adds it to every arm as `regressions` (so it is in `transfer.json`, and `rsi improve` prints it). The
-quantities are those of the "Error Book" in Li et al., [arXiv 2612.16674](https://arxiv.org/abs/2612.16674) §3.1, written
-from its equations; the paper's repair step and its acceptance thresholds are not implemented. It only reports: no loop
-or gate reads it.
+quantities are those of the audit in Li et al. (Error Books), [arXiv 2612.16674](https://arxiv.org/abs/2612.16674) §3.1
+(Eq. 1-3), written from its equations. The paper's "Error Book" itself (a repair prompt built from these numbers), its
+repair step, its acceptance thresholds and its meta-level are not implemented. It only reports: no loop or gate reads it.
 
-- `loss` is the share of the original's successes that the new version loses. `self_noise` is the loss the original shows
+- `loss` is the average score lost per task, over **all** tasks (0.1 = one task in ten went from solved to failed). `self_noise` is the loss the original shows
   against itself between repeated trials. `excess_loss` is the difference, with a 95% bootstrap interval over tasks (the
   interval is ours, not the paper's). `regressed` is True when all of it is above zero.
 - `broke` and `fixed` list the tasks whose mean score moved by at least 0.5; `fell` lists the task families that got worse.
@@ -203,6 +203,11 @@ seconds). In every column but the first, the new version also fixes tasks the or
 
 False alarms are rare, but **an unflagged report is not a clean bill of health**: with 20 tasks it misses 10% breakage
 about nine times in ten. Read `broke` and `fell` whatever the flag says.
+
+**Fixing noisy tasks can hide damage.** This comes from the paper's Eq. 3. A task the original solves only sometimes adds
+to `self_noise`; when the new version solves it every time, its loss is zero and `excess_loss` goes down, which can cancel
+real breakage elsewhere. Example: 20 always-solved tasks of which 4 break, plus 20 half-solved tasks that all get fixed,
+gives `excess_loss` -0.15 and no flag, while `broke` still lists the 4. The table above does not cover this case.
 
 ## Live smoke
 

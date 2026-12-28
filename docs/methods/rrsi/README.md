@@ -32,9 +32,10 @@ python -m rsi.cli experiments rrsi                 # list experiments
 ## Independent retest: token efficiency (Dec 2026)
 
 [Li et al., arXiv 2612.22689](https://arxiv.org/abs/2612.22689) ran RRSI on five benchmarks with two search runs each
-(S01, S02). It is a different test from the RRSI paper's: they changed the keep rule to take the *cheapest* variant that
-stays close to the original quality, so it asks "does RRSI cut tokens safely?", not "does it raise the score?". The task
-model was Qwen3.8-27B. We read the paper; we did not rerun it.
+(S01, S02). It asks "does RRSI cut tokens safely?", not "does it raise the score?", and it is not a test of `rsi.rrsi` as
+shipped: they keep the *cheapest* variant close to the original quality, replace the noise band with a fixed allowance of
+two tasks, use a fixed edit limit instead of the cosine schedule, and score sampled batches instead of the whole evolve
+split. The task model was Qwen3.8-27B. We read the paper; we did not rerun it.
 
 Change against the unmodified harness on held-out tasks, mean of both runs, 95% intervals:
 
@@ -46,12 +47,14 @@ Change against the unmodified harness on held-out tasks, mean of both runs, 95% 
 | IFBench | 120 | -3.33 [-9.58, +2.50] | -7.25% [-18.34, +2.90] | 1 of 2 |
 | AppWorld | 585 | **-5.21** [-7.35, -3.08] | **+8.19%** [+5.18, +11.10] | 0 of 2 |
 
-- **One clear win, one clear loss.** ALFWorld got cheaper with quality within noise. On AppWorld the only policy tested lost
-  10.43 points (53.85 to 43.42); it had already failed the selection check, which would have stopped it from shipping.
+- **One benchmark clearly better, one clearly worse.** ALFWorld got cheaper with quality within noise. On AppWorld the only policy tested lost
+  10.43 points (53.85 to 43.42); it had already failed the selection check, which would have stopped it from shipping. One HotpotQA run (S02) also gained: +3.50 points
+  and 13.55% fewer tokens.
 - **Six of ten runs passed selection.** The rest either failed it and were tested for information only, or found no
   finalist and reused the original's results, which pulls the means above towards zero.
 - **Passing selection is not proof.** τ²-Bench S01 passed and then lost 13.33 points on 60 held-out tasks; S02 passed
-  and gained 8.33.
+  and gained 8.33. Part of that swing is noise: a HarnessMM policy that sent every τ²-Bench task to the original harness
+  still moved by -8.33 points.
 - **Search cost is large.** On ALFWorld the search used 161.75M and 151.36M tokens and saved 2,034 and 1,731 tokens per
   task, so it pays for itself after about 79,500 and 87,500 tasks.
 

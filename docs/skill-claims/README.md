@@ -14,7 +14,7 @@ table below includes them.
 
 | Ledger | Claims | Corrected | Sources |
 |---|---|---|---|
-| `general` | 41 | 11 | SKILL.md's shared sections vs the `rsi` code and docs |
+| `general` | 45 | 15 | SKILL.md's shared sections vs the `rsi` code and docs |
 | `rrsi` | 305 | 6 | arXiv 2609.24972v3 (v1 where it differs); retest, arXiv 2612.22689 |
 | `metaharness` | 261 | 12 | arXiv 2603.28052v1 |
 | `solpi` | 302 | 9 | arXiv 2609.20519v1 (HTML and PDF text) |

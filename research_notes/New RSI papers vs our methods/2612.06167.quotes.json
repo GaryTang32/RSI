@@ -1,0 +1,352 @@
+[
+ {
+  "claim": "title, version, date",
+  "page": 1,
+  "quote": "arXiv:2612.06167v1 [cs.AI] 3 Dec 2026"
+ },
+ {
+  "claim": "authors",
+  "page": 1,
+  "quote": "Anja Surina 1 2 Thomas Foster 1 Louis Kirsch 1 Edward Hughes 1"
+ },
+ {
+  "claim": "institutions",
+  "page": 1,
+  "quote": "Inherent Laboratories"
+ },
+ {
+  "claim": "institutions",
+  "page": 1,
+  "quote": "EPFL"
+ },
+ {
+  "claim": "frozen model + harness; task agent and meta agent",
+  "page": 17,
+  "quote": "The harness implements two roles: a task agent, which solves benchmark tasks, and a meta agent, which edits a repository."
+ },
+ {
+  "claim": "model weights fixed",
+  "page": 4,
+  "quote": "keep the language model and its weights fixed"
+ },
+ {
+  "claim": "parent selection favours advantage, reward, few children",
+  "page": 4,
+  "quote": "the archive, favouring high editor advantage e, high"
+ },
+ {
+  "claim": "child edits a fresh copy of its parent",
+  "page": 4,
+  "quote": "The child An+1"
+ },
+ {
+  "claim": "child better than parent's self-edit",
+  "page": 4,
+  "quote": "This measures whether the child improves its parent"
+ },
+ {
+  "claim": "editor advantage definition: both same target",
+  "page": 4,
+  "quote": "The editor advantage of editor A over C on target B is"
+ },
+ {
+  "claim": "self-edit changes both editor and target",
+  "page": 23,
+  "quote": "Each self-edit changes both the editor and the target of the next edit."
+ },
+ {
+  "claim": "3 targets, 3 independent edits",
+  "page": 6,
+  "quote": "Both editors edit the same m = 3 targets from the"
+ },
+ {
+  "claim": "3 independent edits",
+  "page": 6,
+  "quote": "run’s archive, with each editor making three independent"
+ },
+ {
+  "claim": "±1 standard error",
+  "page": 6,
+  "quote": "Error bars show ±1 standard error of the corresponding means or mean"
+ },
+ {
+  "claim": "validation mean used for selection and reporting",
+  "page": 5,
+  "quote": "We use this mean validation reward"
+ },
+ {
+  "claim": "validation mean used for selection and reporting",
+  "page": 5,
+  "quote": "selection and report it throughout"
+ },
+ {
+  "claim": "evolved editor chosen by descendant validation reward",
+  "page": 5,
+  "quote": "mean descendant"
+ },
+ {
+  "claim": "evolved editor chosen by highest mean descendant reward",
+  "page": 6,
+  "quote": "the highest mean descendant reward and compare it with"
+ },
+ {
+  "claim": "6 h per edit, no token or cost limit",
+  "page": 17,
+  "quote": "An edit is limited to 6 h of wall-clock time, with no separate token or cost limit."
+ },
+ {
+  "claim": "search explicitly selects for editor advantage",
+  "page": 2,
+  "quote": "cedure explicitly selects for both task reward and editor"
+ },
+ {
+  "claim": "five models, three benchmarks",
+  "page": 2,
+  "quote": "across five models and three benchmarks"
+ },
+ {
+  "claim": "Polyglot 112 validation tasks",
+  "page": 20,
+  "quote": "112 train and 112 validation"
+ },
+ {
+  "claim": "Terminal-Bench 45 validation tasks",
+  "page": 20,
+  "quote": "has 89 command-line tasks, split 44 train and 45 validation"
+ },
+ {
+  "claim": "ARC 126 validation games",
+  "page": 20,
+  "quote": "we split them 126 train and 126 validation"
+ },
+ {
+  "claim": "Claude editors with GLM task agent",
+  "page": 5,
+  "quote": "the meta agent, while GLM-5.3-Flash backs the task agent"
+ },
+ {
+  "claim": "all models beat initial agent on validation",
+  "page": 5,
+  "quote": "capable of producing agents with higher held-out validation"
+ },
+ {
+  "claim": "editing gains positive in most configs, not uniformly distinguishable from zero (values -0.047, +0.057 and 12 of 15 are read from the number labels in Figure 4, which are not in the text layer)",
+  "page": 6,
+  "quote": "Estimated editor advantages are positive in most"
+ },
+ {
+  "claim": "not uniformly distinguishable from zero",
+  "page": 6,
+  "quote": "are not uniformly distinguishable from zero"
+ },
+ {
+  "claim": "fewer tokens per edit (13 of 15 read from Figure 5 bars; exceptions GLM Terminal-Bench and GLM ARC-AGI-3)",
+  "page": 7,
+  "quote": "Evolved editors often generate fewer tokens per edit than the initial editor."
+ },
+ {
+  "claim": "Hyperagents: 5 runs, medians, 95% intervals",
+  "page": 7,
+  "quote": "Lines show the median best-so-far joint score across five"
+ },
+ {
+  "claim": "Hyperagents: 95% intervals",
+  "page": 7,
+  "quote": "shading indicates 95% bootstrap confidence intervals for the"
+ },
+ {
+  "claim": "original prompt: large gap",
+  "page": 7,
+  "quote": "With the original prompt, we reproduce a"
+ },
+ {
+  "claim": "original prompt: large gap",
+  "page": 7,
+  "quote": "large gap in favour of full Hyperagents (Figure 6a)"
+ },
+ {
+  "claim": "one sentence narrows gap",
+  "page": 7,
+  "quote": "substantially narrows the gap in median performance"
+ },
+ {
+  "claim": "sentence content",
+  "page": 7,
+  "quote": "The path to previously generated"
+ },
+ {
+  "claim": "fuller prompt closes gap",
+  "page": 8,
+  "quote": "closes the remaining gap"
+ },
+ {
+  "claim": "limits: fixed parts",
+  "page": 9,
+  "quote": "Parts of our control loop, including"
+ },
+ {
+  "claim": "limits: starting harness",
+  "page": 9,
+  "quote": "The scope and headroom for improvement also depend on"
+ },
+ {
+  "claim": "limits: weights fixed",
+  "page": 9,
+  "quote": "self-improvers while keeping model weights and hardware"
+ },
+ {
+  "claim": "limits: one advantage not a lasting loop",
+  "page": 10,
+  "quote": "such instance does not establish that this advantage creates a"
+ },
+ {
+  "claim": "one tree per model and benchmark",
+  "page": 22,
+  "quote": "Rows correspond to model configurations and columns to benchmarks."
+ },
+ {
+  "claim": "dream rewrites search policy, picks by replay",
+  "file": "rsi/dream/loop.py",
+  "quote": "online search -> append world -> dream M policy versions -> select -> deploy"
+ },
+ {
+  "claim": "dream argmax selection",
+  "file": "rsi/dream/selection.py",
+  "quote": "m* = argmax_m V^m"
+ },
+ {
+  "claim": "developer prompt fixed",
+  "file": "rsi/dream/prompts.py",
+  "quote": "Prompts of the LLM policy developer: Listing 2 verbatim"
+ },
+ {
+  "claim": "replay: no agent or grader calls",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "replayed over every recorded search tree with no agent or grader calls"
+ },
+ {
+  "claim": "writing policies costs model calls",
+  "file": "docs/methods/dream-rsi/claims-audit.md",
+  "quote": "the dreaming stage's LLM calls were 13–30% of total spend"
+ },
+ {
+  "claim": "rrsi fixed proposer instructions",
+  "file": "rsi/rrsi/propose.py",
+  "quote": "SYSTEM_TMPL = \"\"\"You are a harness engineer agent."
+ },
+ {
+  "claim": "optional noise band gate",
+  "file": "rsi/core/gates.py",
+  "quote": "class MinGain(Gate):"
+ },
+ {
+  "claim": "sealed splits",
+  "file": "rsi/core/tasks.py",
+  "quote": "SEALED_SPLITS = (\"holdout\", \"ood\", \"test\")"
+ },
+ {
+  "claim": "transfer_report compares artifacts, paired intervals",
+  "file": "rsi/core/run.py",
+  "quote": "arms: name -> artifact"
+ },
+ {
+  "claim": "paired intervals",
+  "file": "rsi/core/run.py",
+  "quote": "``vs_reference`` is a paired bootstrap"
+ },
+ {
+  "claim": "skillopt meta notes from epoch 2",
+  "file": "rsi/skillopt/engine.py",
+  "quote": "if cfg.meta_skill and st[\"epoch\"] >= 2:"
+ },
+ {
+  "claim": "skillopt meta notes feed optimizer, not shipped",
+  "file": "rsi/skillopt/optimizer.py",
+  "quote": "meta skill: optimizer-side notes, prepended to reflect, merge and rank prompts, never shipped."
+ },
+ {
+  "claim": "slow update goes into the skill",
+  "file": "rsi/skillopt/engine.py",
+  "quote": "cand = set_protected(cur, guidance)"
+ },
+ {
+  "claim": "harness2 library read by later tasks; ablation switch",
+  "file": "rsi/harness2/config.py",
+  "quote": "library: bool = True  # False = the paper's \"w/o library\" ablation"
+ },
+ {
+  "claim": "harness2 instructions fixed",
+  "file": ".claude/skills/rsi-improve/methods/harness2.md",
+  "quote": "weights, stage prompts and decision rules stay fixed"
+ },
+ {
+  "claim": "evomap genes injected into frozen solver harness",
+  "file": ".claude/skills/rsi-improve/SKILL.md",
+  "quote": "the harness is frozen, so the change is the injected gene"
+ },
+ {
+  "claim": "evomap writer instructions fixed",
+  "file": "rsi/evomap/agent.py",
+  "quote": "prompt, system=GENE_WRITER_SYSTEM"
+ },
+ {
+  "claim": "evomap gene selection adapts",
+  "file": "rsi/evomap/memory.py",
+  "quote": "preferred_gene_id"
+ },
+ {
+  "claim": "gepa fixed template",
+  "file": "rsi/gepa/engine.py",
+  "quote": "template=cfg.reflection_template"
+ },
+ {
+  "claim": "metaharness fixed instructions",
+  "file": "rsi/metaharness/proposer.py",
+  "quote": "SKILL_TEXT = \"\"\""
+ },
+ {
+  "claim": "solpi fixed instructions",
+  "file": "rsi/solpi/mocks.py",
+  "quote": "MECH_PROMPT = \"\"\"You are the mechanism proposer"
+ },
+ {
+  "claim": "autoresearch program human-owned",
+  "file": "rsi/autoresearch/program.py",
+  "quote": "the human-owned, versioned research strategy"
+ },
+ {
+  "claim": "E3 evolve vs fixed",
+  "file": "experiments/dream-rsi/e3_dream_vs_fixed.py",
+  "quote": "E3: Dream-RSI vs Recursive Fixed Exploration at equal agent-call budgets"
+ },
+ {
+  "claim": "E9 20 fresh worlds",
+  "file": "experiments/dream-rsi/e9_overfitting.py",
+  "quote": "the selected version's value on 20 fresh worlds"
+ },
+ {
+  "claim": "dream audit +0.053 and hindsight grid tie",
+  "file": "docs/methods/dream-rsi/claims-audit.md",
+  "quote": "At equal budget it is better only on synthetic worlds (+0.053 [+0.040, +0.067]), where a fixed 3 × 3 grid tuned in hindsight ties it"
+ },
+ {
+  "claim": "mock agents",
+  "file": "experiments/dream-rsi/_common.py",
+  "quote": "domain.mock_agent()"
+ },
+ {
+  "claim": "dream swap already possible",
+  "file": "rsi/dream/loop.py",
+  "quote": "initial_policy=initial_policy,"
+ },
+ {
+  "claim": "dream=False fixes the policy",
+  "file": "rsi/dream/loop.py",
+  "quote": "dream: bool = True  # False = Recursive Fixed Exploration"
+ },
+ {
+  "claim": "meta_skill switch",
+  "file": "rsi/skillopt/config.py",
+  "quote": "meta_skill: bool = True"
+ }
+]

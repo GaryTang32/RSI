@@ -1,0 +1,437 @@
+[
+ {
+  "claim": "Title",
+  "page": 1,
+  "quote": "Evaluating Recursive Self-Improvement for Agent Token Efficiency"
+ },
+ {
+  "claim": "Authors",
+  "page": 1,
+  "quote": "Junle Li 1 Weijian Deng 2 Hehe Fan 1"
+ },
+ {
+  "claim": "Affiliations",
+  "page": 1,
+  "quote": "Zhejiang University, Hangzhou, China...Tsinghua University"
+ },
+ {
+  "claim": "Version and date",
+  "page": 1,
+  "quote": "arXiv:2612.22689v1 [cs.AI] 14 Dec 2026"
+ },
+ {
+  "claim": "Code link",
+  "page": 1,
+  "quote": "Code: github.com/junle-li/RSI-Efficiency"
+ },
+ {
+  "claim": "Three of 15 pairs saved tokens at equal or higher mean quality",
+  "page": 4,
+  "quote": "Three of the 15 method–benchmark pairs with candidates...tested in both runs had lower mean token use and equal or...higher mean test quality than H0"
+ },
+ {
+  "claim": "The three pairs",
+  "page": 4,
+  "quote": "AFlow saved 79.70% on HotpotQA, RRSI saved 22.68% on...ALFWorld, and GEPA-P saved 1.48% on τ 2 -Bench."
+ },
+ {
+  "claim": "Whole-task cost, both token kinds, all calls",
+  "page": 1,
+  "quote": "input and output tokens across all model calls in a task."
+ },
+ {
+  "claim": "Caveman: output per call -11.66%, tokens per task +104.55%",
+  "page": 2,
+  "quote": "Output tokens/call    910.54      804.37               −11.66"
+ },
+ {
+  "claim": "Caveman total",
+  "page": 2,
+  "quote": "Total tokens/task    8,211.96   16,797.47             +104.55"
+ },
+ {
+  "claim": "Caveman calls rose",
+  "page": 2,
+  "quote": "4.49         5.42              +20.65"
+ },
+ {
+  "claim": "Models",
+  "page": 2,
+  "quote": "The experiment uses qwen3.8-27b with medium reason-...ing effort for task execution and gpt-6.1-sol with high...effort for harness improvement."
+ },
+ {
+  "claim": "Each pair used two seeds",
+  "page": 12,
+  "quote": "The 30 method–benchmark pairs each used two seeds"
+ },
+ {
+  "claim": "Two runs, S01 and S02, one execution seed each",
+  "page": 2,
+  "quote": "S01 uses search seed 11 and...execution seed 101. S02 uses 22 and 102, respectively."
+ },
+ {
+  "claim": "n=10 tasks for proposal and first screen",
+  "page": 3,
+  "quote": "The first n = 10 tasks inform candidate proposals...and initial screening. The other m expand evaluation."
+ },
+ {
+  "claim": "m between 30 and 90; split sizes ALF",
+  "page": 3,
+  "quote": "Environment won                      512 / 128 / 274    10 / 90"
+ },
+ {
+  "claim": "IFB split sizes",
+  "page": 3,
+  "quote": "Strict prompt accuracy                120 / 54 / 120    10 / 70"
+ },
+ {
+  "claim": "HQA split sizes",
+  "page": 3,
+  "quote": "Answer EM                          500 / 100 / 1,000    10 / 90"
+ },
+ {
+  "claim": "TAU split sizes, m=30",
+  "page": 3,
+  "quote": "Official reward basis                    60 / 30 / 60   10 / 30"
+ },
+ {
+  "claim": "APP split sizes",
+  "page": 3,
+  "quote": "TestTracker task success               90 / 57 / 585    10 / 50"
+ },
+ {
+  "claim": "Two-task allowance",
+  "page": 3,
+  "quote": "For binary outcomes, this...means the candidate may solve up to two fewer tasks."
+ },
+ {
+  "claim": "Allowance is 20 points on first 10 tasks",
+  "page": 3,
+  "quote": "corresponds to a maximum drop of 20 pp on the initial...screen and 2 to 5 pp on the combined batch."
+ },
+ {
+  "claim": "Selection rule: quality floor and cost no more than H0, cheapest wins",
+  "page": 3,
+  "quote": "costs no more than H0 . We choose the cheapest qualifying"
+ },
+ {
+  "claim": "Selection thresholds",
+  "page": 3,
+  "quote": "Selection     Q(c) ≥ Q(H0 ) − 2       C(c) ≤ C(H0 )"
+ },
+ {
+  "claim": "Best one tested when none qualifies (diagnostic)",
+  "page": 3,
+  "quote": "results. If finalists exist but none qualifies, we test one...diagnostically."
+ },
+ {
+  "claim": "No common token budget",
+  "page": 3,
+  "quote": "proposal. We set no common token budget."
+ },
+ {
+  "claim": "GEPA-P: one short instruction",
+  "page": 14,
+  "quote": "GEPA-P requests one short English instruction, preferably one sentence under 45 words."
+ },
+ {
+  "claim": "GEPA-P disables cycling and merging",
+  "page": 14,
+  "quote": "We retain GEPA’s reflection and parent sampling but disable component...cycling and candidate merging."
+ },
+ {
+  "claim": "GEPA-P small cost bonus in parent score",
+  "page": 3,
+  "quote": "The score prioritizes quality and slightly favors lower costs."
+ },
+ {
+  "claim": "ACE playbook at most 24 entries",
+  "page": 14,
+  "quote": "The playbook holds at most 24 entries"
+ },
+ {
+  "claim": "RRSI edits: stage instructions, skills, functions, memory",
+  "page": 14,
+  "quote": "also allow selective skill injection, local functions on public state, and memory that resets between episodes."
+ },
+ {
+  "claim": "RRSI keeps only cheapest variant that meets thresholds",
+  "page": 14,
+  "quote": "We retain the four roles but advance only the cheapest variant...that meets the common thresholds"
+ },
+ {
+  "claim": "RRSI fixed limits replace cosine: 4, 3, 2",
+  "page": 15,
+  "quote": "Fixed limits replace the cosine schedule. IFBench and ALFWorld allow up to four edits per variant for 24 rounds, three...for the next 13, then two."
+ },
+ {
+  "claim": "AFlow edits 1-5 lines",
+  "page": 15,
+  "quote": "Edits span one to five lines in graph and prompt files"
+ },
+ {
+  "claim": "HarnessMM action bank",
+  "page": 3,
+  "quote": "model records decisions in an action bank for later reuse."
+ },
+ {
+  "claim": "AFlow stopped resending demonstrations",
+  "page": 6,
+  "quote": "Both selected workflows sent fewer demonstrations on re-...peated requests and retained all retrieved paragraphs."
+ },
+ {
+  "claim": "RRSI checker answers directly when syntax check passed",
+  "page": 6,
+  "quote": "asked the native checker for a direct decision when a local...syntax check passed."
+ },
+ {
+  "claim": "AFlow HotpotQA tokens and quality",
+  "page": 18,
+  "quote": "AFlow                        +0.90       [−0.55,   2.30]     +79.70        [79.22, 80.17]"
+ },
+ {
+  "claim": "AFlow IFBench",
+  "page": 18,
+  "quote": "AFlow                        −2.50        [−9.17, 4.17]      +17.32          [8.40, 25.61]"
+ },
+ {
+  "claim": "RRSI ALFWorld",
+  "page": 18,
+  "quote": "RRSI                         +0.91       [−0.18,   2.17]     +22.68        [18.12, 27.10]"
+ },
+ {
+  "claim": "RRSI AppWorld",
+  "page": 18,
+  "quote": "RRSI †                       −5.21       [−7.35, −3.08]        +8.19        [5.18, 11.10]"
+ },
+ {
+  "claim": "GEPA-P ALFWorld",
+  "page": 18,
+  "quote": "GEPA-P                       −0.73       [−1.81,   0.36]      +9.62         [6.28, 12.28]"
+ },
+ {
+  "claim": "GEPA-P HotpotQA",
+  "page": 18,
+  "quote": "GEPA-P                       +3.70        [2.00,   5.45]      −2.62         [−6.66, 1.37]"
+ },
+ {
+  "claim": "GEPA-P tau2-Bench 1.48%, interval includes zero",
+  "page": 18,
+  "quote": "+1.48         [−6.64, 9.58]"
+ },
+ {
+  "claim": "ACE ALFWorld",
+  "page": 18,
+  "quote": "ACE                          −0.55       [−1.95,   0.56]      +6.83          [3.57, 9.84]"
+ },
+ {
+  "claim": "ACE HotpotQA",
+  "page": 18,
+  "quote": "ACE                          +3.80        [2.15,   5.55]      −2.80         [−6.56, 1.26]"
+ },
+ {
+  "claim": "HarnessMM ALFWorld",
+  "page": 18,
+  "quote": "HarnessMM ‡                  −0.55       [−1.57,   0.36]      −1.89         [−4.61, 0.77]"
+ },
+ {
+  "claim": "Intervals: 95%, 2,000 replicates",
+  "page": 18,
+  "quote": "95% bootstrap confidence...intervals from 2,000 replicates."
+ },
+ {
+  "claim": "Intervals unadjusted for multiple comparisons",
+  "page": 18,
+  "quote": "unadjusted for adaptive selection or multiple comparisons."
+ },
+ {
+  "claim": "AppWorld RRSI: tested policy failed Selection, -10.43",
+  "page": 17,
+  "quote": "43.42          184.70          −10.43            +15.97           Diag"
+ },
+ {
+  "claim": "AppWorld RRSI other run: no finalist, baseline reused",
+  "page": 17,
+  "quote": "RRSI          S01...S02          50.94          208.89           +0.00             +0.00           No finalist †"
+ },
+ {
+  "claim": "HarnessMM: six substitutions in all test runs",
+  "page": 19,
+  "quote": "Certified substitutions         0       0         0       0           0        6"
+ },
+ {
+  "claim": "Break-even AFlow and RRSI",
+  "page": 8,
+  "quote": "841 and 915 additional tasks, compared with 79,542 and...87,461 for RRSI."
+ },
+ {
+  "claim": "Break-even method",
+  "page": 7,
+  "quote": "We estimated how many additional tasks would offset search...and selection costs by dividing these costs by the mean to-...kens saved per task"
+ },
+ {
+  "claim": "Authors: one task model, two seeds",
+  "page": 8,
+  "quote": "With one...task model and two search seeds, our comparisons apply...to the adaptations and runs studied here."
+ },
+ {
+  "claim": "Authors: methods differed in permitted edits",
+  "page": 8,
+  "quote": "but differed in benchmark coverage, permitted edits, prompt...placement, and auxiliary controls."
+ },
+ {
+  "claim": "Authors: single edits not isolated",
+  "page": 22,
+  "quote": "We did not run these component comparisons on held-out tasks."
+ },
+ {
+  "claim": "Authors: no equal-budget test against direct edits",
+  "page": 25,
+  "quote": "We did not test either method against equal-budget direct search."
+ },
+ {
+  "claim": "Authors: tokens are not latency or price",
+  "page": 8,
+  "quote": "Token counts do...not measure latency, energy use, cache-adjusted prices, or...computation by deterministic tools."
+ },
+ {
+  "claim": "HarnessMM on tau2 S01: native routing on every task, yet -8.33 points and 5.33% tokens",
+  "page": 17,
+  "quote": "HarnessMM     S01          80.00          134.69           −8.33             +5.33           Pass ‡"
+ },
+ {
+  "claim": "‡ means native routing on every task",
+  "page": 17,
+  "quote": "‡ native routing on...every task."
+ },
+ {
+  "claim": "Differences there reflect separate native executions",
+  "page": 7,
+  "quote": "ferences from the archived baseline reflect separate native...executions."
+ },
+ {
+  "claim": "RRSI on HotpotQA S02",
+  "page": 16,
+  "quote": "56.60          26.05          +3.50           +13.55       Pass"
+ },
+ {
+  "claim": "RRSI on HotpotQA S01 had no finalist",
+  "page": 16,
+  "quote": "54.70          30.30          +0.00            +0.00       No finalist †"
+ },
+ {
+  "claim": "Test is held out; only selected policy reached it",
+  "page": 6,
+  "quote": "the selected policy reached Test"
+ },
+ {
+  "claim": "rrsi winner is the highest score among admissible",
+  "file": "rsi/rrsi/selection.py",
+  "quote": "Judge every candidate; winner = argmax S' over admissible ones (first on ties)."
+ },
+ {
+  "claim": "rrsi edit budget defaults",
+  "file": "rsi/rrsi/config.py",
+  "quote": "b_max: int = 4"
+ },
+ {
+  "claim": "rrsi k=2",
+  "file": "rsi/rrsi/config.py",
+  "quote": "k: int = 2"
+ },
+ {
+  "claim": "rrsi edit budget is a cosine schedule",
+  "file": ".claude/skills/rsi-improve/methods/rrsi.md",
+  "quote": "`b_t` shrinks (cosine, from `b_max` at `t = 0`)"
+ },
+ {
+  "claim": "rrsi measures the noise band",
+  "file": "rsi/rrsi/config.py",
+  "quote": "delta: float | None = None  # None -> calibrate"
+ },
+ {
+  "claim": "rrsi evaluates on the full evolve set",
+  "file": "rsi/rrsi/loop.py",
+  "quote": "each is evaluated on the full evolve set"
+ },
+ {
+  "claim": "solpi dual gate: 2% tolerance on score and solved",
+  "file": "rsi/solpi/gate.py",
+  "quote": "capability: tuple[tuple[str, float], ...] = ((\"score\", 0.02), (\"solved\", 0.02))"
+ },
+ {
+  "claim": "solpi tolerance is relative",
+  "file": "rsi/solpi/gate.py",
+  "quote": "tolerance_kind: str = \"relative\""
+ },
+ {
+  "claim": "solpi k=1",
+  "file": "rsi/solpi/driver.py",
+  "quote": "k: int = 1"
+ },
+ {
+  "claim": "solpi screens on all evolve tasks",
+  "file": "rsi/solpi/driver.py",
+  "quote": "screen_split: str = \"evolve\""
+ },
+ {
+  "claim": "solpi per-family floor",
+  "file": "rsi/solpi/gate.py",
+  "quote": "per_family (floor in every family)"
+ },
+ {
+  "claim": "solpi one-way holdout check per frozen candidate",
+  "file": "rsi/solpi/gate.py",
+  "quote": "a frozen candidate is evaluated on the held-out split exactly once"
+ },
+ {
+  "claim": "gepa optional merge",
+  "file": "rsi/gepa/config.py",
+  "quote": "use_merge: bool = False"
+ },
+ {
+  "claim": "gepa cost could enter only through optional objective scores",
+  "file": "rsi/gepa/adapter.py",
+  "quote": "objective_fn: Callable[[Task, Trial], dict] | None = None"
+ },
+ {
+  "claim": "gepa prompt components",
+  "file": "rsi/gepa/config.py",
+  "quote": "components: list[str] | None = None  # None -> text files, not *.py"
+ },
+ {
+  "claim": "metaharness rewrites harness code",
+  "file": "rsi/api.py",
+  "quote": "harness code end to end (what to store, retrieve, present)"
+ },
+ {
+  "claim": "skillopt: one skill document",
+  "file": "rsi/api.py",
+  "quote": "one skill document (Markdown instructions) a frozen agent reads before every task"
+ },
+ {
+  "claim": "transfer_report: interval on score, plain mean cost",
+  "file": "rsi/core/run.py",
+  "quote": "\"vs_reference\": cmp,"
+ },
+ {
+  "claim": "transfer_report cost is a point value",
+  "file": "rsi/core/run.py",
+  "quote": "\"C\": r.cost,"
+ },
+ {
+  "claim": "transfer_report names broken tasks",
+  "file": "rsi/core/run.py",
+  "quote": "``regressions`` lists the tasks the arm broke"
+ },
+ {
+  "claim": "core select takes a key",
+  "file": "rsi/core/gates.py",
+  "quote": "key: Callable[[Scored], float] = lambda s: s.score,"
+ },
+ {
+  "claim": "usage is recorded",
+  "file": "rsi/core/run.py",
+  "quote": "usage: dict = field(default_factory=dict)"
+ }
+]
