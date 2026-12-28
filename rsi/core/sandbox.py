@@ -37,20 +37,64 @@ class RunResult:
         return "\n".join((self.stdout + "\n" + self.stderr).strip().splitlines()[-n:])
 
 
-def _apply_limits(pid: int, cpu_s: int | None, mem_mb: int | None) -> None:
-    """Set CPU / address-space rlimits on a just-started child (``preexec_fn`` can deadlock with threads)."""
+def _limits(cpu_s: int | None, mem_mb: int | None) -> list[tuple[int, int, int]]:
+    """The ``(resource, soft, hard)`` limits for a child: CPU seconds and address space."""
     limits = []
     if cpu_s:
         hard = resource.getrlimit(resource.RLIMIT_CPU)[1]  # never above a hard limit this process may not raise
         hard = cpu_s + 5 if hard == resource.RLIM_INFINITY else min(cpu_s + 5, hard)
-        limits.append((resource.RLIMIT_CPU, (min(cpu_s, hard), hard)))
+        limits.append((resource.RLIMIT_CPU, min(cpu_s, hard), hard))
     if mem_mb:
-        limits.append((resource.RLIMIT_AS, (mem_mb * 1024 * 1024,) * 2))
-    for which, limit in limits:  # one at a time: a limit that cannot be set never drops the other
-        try:
-            resource.prlimit(pid, which, limit)
-        except (ProcessLookupError, PermissionError, ValueError):
-            pass
+        limits.append((resource.RLIMIT_AS, mem_mb * 1024 * 1024, mem_mb * 1024 * 1024))
+    return limits
+
+
+# Sets its own limits, then becomes the program (same pid), so the program never runs without them. The parent cannot
+# do this safely: ``preexec_fn`` can deadlock with threads, and ``prlimit`` after the start races with the program.
+# argv: error pipe, "=value" of LC_CTYPE or "" if unset, "resource,soft,hard;...", program, its arguments...
+_LAUNCHER = """\
+import os, resource, signal, sys
+fd, lc_ctype, limits, cmd = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]
+os.set_inheritable(fd, False)
+# undo what starting Python changed: a coerced C locale and signals set to be ignored
+if lc_ctype:
+    os.environ["LC_CTYPE"] = lc_ctype[1:]
+else:
+    os.environ.pop("LC_CTYPE", None)
+for name in ("SIGPIPE", "SIGXFSZ"):
+    if hasattr(signal, name):
+        signal.signal(getattr(signal, name), signal.SIG_DFL)
+for limit in limits.split(";"):  # one at a time: a limit that cannot be set never drops the other
+    which, soft, hard = map(int, limit.split(","))
+    try:
+        resource.setrlimit(which, (soft, hard))
+    except (OSError, ValueError):
+        pass
+try:
+    os.execvp(cmd[0], cmd)
+except OSError as e:
+    os.write(fd, str(e.errno).encode())
+    os._exit(127)
+"""
+
+
+def _launch_argv(cmd: Sequence[str], env: Mapping[str, str], limits: list[tuple[int, int, int]], fd: int) -> list[str]:
+    """``cmd`` started through ``_LAUNCHER``, which reports a failed exec on ``fd``."""
+    lc_ctype = f"={env['LC_CTYPE']}" if "LC_CTYPE" in env else ""
+    spec = ";".join(f"{which:d},{soft:d},{hard:d}" for which, soft, hard in limits)
+    # -I -S: no user code or settings; utf8: arguments pass through byte for byte under any locale
+    return [sys.executable, "-I", "-S", "-X", "utf8", "-c", _LAUNCHER, str(fd), lc_ctype, spec, *cmd]
+
+
+def _raise_exec_error(fd: int, program: str) -> None:
+    """Raise the OSError the launcher reported on ``fd``, if any, as ``Popen(program)`` would have."""
+    os.set_blocking(fd, False)  # a process forked meanwhile by another thread may still hold the write end
+    try:
+        code = os.read(fd, 32)
+    except BlockingIOError:
+        return
+    if code:
+        raise OSError(int(code), os.strerror(int(code)), program)
 
 
 #: (owner pid, process group) of every sandboxed child still running
@@ -203,25 +247,41 @@ def run_cmd(
     # a fixed hash seed: printed sets/dicts come out in one order, so model-facing tool output is replayable
     base_env.setdefault("PYTHONHASHSEED", "0")
     base_env.update(env or {})
+    if cpu_s is None and timeout_s and math.isfinite(timeout_s):
+        cpu_s = _cpu_backstop(timeout_s)
+    cmd, limits = list(cmd), _limits(cpu_s, mem_mb)
+    if not limits:
+        return _run(cmd, cwd, base_env, stdin, timeout_s)
+    exec_error, w = os.pipe()
+    try:
+        try:
+            rr = _run(_launch_argv(cmd, base_env, limits, w), cwd, base_env, stdin, timeout_s, pass_fds=(w,))
+        finally:
+            os.close(w)
+        _raise_exec_error(exec_error, cmd[0])
+        return rr
+    finally:
+        os.close(exec_error)
+
+
+def _run(argv, cwd, env, stdin, timeout_s, pass_fds=()) -> RunResult:
     t0 = time.time()
     with _LIVE_LOCK:  # spawn and register in one step, so close_sandboxes() never misses a child
         if os.getpid() in _CLOSED:
             raise _closed_error()
         proc = subprocess.Popen(
-            list(cmd),
+            argv,
             cwd=str(cwd) if cwd else None,
-            env=base_env,
+            env=env,
             stdin=subprocess.PIPE if stdin is not None else None,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
             start_new_session=True,  # own group: killpg
+            pass_fds=pass_fds,
         )
         live = (os.getpid(), proc.pid)
         _LIVE_GROUPS.add(live)
-    if cpu_s is None and timeout_s and math.isfinite(timeout_s):
-        cpu_s = _cpu_backstop(timeout_s)
-    _apply_limits(proc.pid, cpu_s, mem_mb)
     try:
         out, err = proc.communicate(input=stdin, timeout=timeout_s)
         return RunResult(proc.returncode, out, err, time.time() - t0, False)

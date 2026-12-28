@@ -6,6 +6,10 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Fixed
+- `rsi.core.sandbox`: on a loaded machine a sandboxed program could start before its CPU and memory limits were set. A
+  small launcher now sets the limits and then becomes the program, which adds about 10 ms to each run.
+
 ## [0.1.7] - 2026-12-16
 
 A harder SkillOpt vs GEPA comparison and a fix to SkillOpt's spend cap. Upgrading from 0.1.6 needs no code changes;

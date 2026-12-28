@@ -7,6 +7,7 @@ import json
 import os
 import resource
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -269,17 +270,62 @@ def test_child_gets_a_cpu_backstop_from_its_wall_timeout():
     assert run_cmd(probe, timeout_s=10, cpu_s=3, mem_mb=512).stdout.split() == ["3", MEM_512]
 
 
+def test_limits_are_set_before_the_program_starts(monkeypatch):
+    """A parent stalled right after the spawn (a loaded machine) must not leave the program running without limits."""
+
+    class StalledPopen(subprocess.Popen):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            time.sleep(1.0)  # the child gets this long before run_cmd continues
+
+    monkeypatch.setattr(sandbox.subprocess, "Popen", StalledPopen)
+    probe = _py("import resource as r; print(r.getrlimit(r.RLIMIT_CPU), r.getrlimit(r.RLIMIT_AS)[0])")
+    assert run_cmd(probe, timeout_s=20, cpu_s=3, mem_mb=512).stdout.strip() == f"(3, 8) {MEM_512}"
+
+
 def test_a_refused_cpu_limit_keeps_the_memory_limit(monkeypatch):
-    real = resource.prlimit
+    refused = (resource.RLIMIT_CPU, 10, 5)  # soft above hard: the kernel refuses it, even for root
+    memory = (resource.RLIMIT_AS, 512 << 20, 512 << 20)
+    monkeypatch.setattr(sandbox, "_limits", lambda cpu_s, mem_mb: [refused, memory])
+    probe = _py("import resource as r; print(r.getrlimit(r.RLIMIT_CPU), r.getrlimit(r.RLIMIT_AS)[0])")
+    rr = sandbox.run_cmd(probe, timeout_s=10, cpu_s=100, mem_mb=512)
+    assert rr.stdout.strip() == f"{resource.getrlimit(resource.RLIMIT_CPU)} {MEM_512}"
 
-    def refuse_cpu(pid, res, limits=None):
-        if res == resource.RLIMIT_CPU and limits is not None:
-            raise PermissionError("not permitted")
-        return real(pid, res, limits) if limits is not None else real(pid, res)
 
-    monkeypatch.setattr(sandbox.resource, "prlimit", refuse_cpu)
-    probe = _py("import resource as r; print(r.getrlimit(r.RLIMIT_AS)[0])")
-    assert sandbox.run_cmd(probe, timeout_s=10, cpu_s=100, mem_mb=512).stdout.strip() == MEM_512
+def test_the_program_sees_no_trace_of_the_launcher(monkeypatch):
+    """The launcher is a Python process: its locale coercion, ignored signals and pipe must not reach the program."""
+    for k in ("LANG", "LC_ALL", "LC_CTYPE"):
+        monkeypatch.delenv(k, raising=False)
+    assert not [x for x in run_cmd(["env"]).stdout.splitlines() if x.startswith("LC_")]
+    assert "LC_CTYPE=C" in run_cmd(["env"], env={"LC_CTYPE": "C"}).stdout.splitlines()
+    status = run_cmd(["cat", "/proc/self/status"]).stdout
+    ignored = int(status.split("SigIgn:")[1].split()[0], 16)
+    assert not ignored & (1 << (signal.SIGPIPE - 1) | 1 << (signal.SIGXFSZ - 1))
+    fds = run_cmd(["ls", "/proc/self/fd"], stdin="").stdout.split()
+    assert fds == ["0", "1", "2", "3"]  # 3 is ls reading the directory
+    odd = ["a b", "", "$HOME", "-c", "caf\u00e9", os.fsdecode(b"\xff")]
+    assert run_cmd(_py("import os, sys; print([os.fsencode(a) for a in sys.argv[1:]])") + odd).stdout.strip() == str(
+        [os.fsencode(a) for a in odd]
+    )
+
+
+def test_a_program_that_cannot_start_raises(tmp_path):
+    """As subprocess does: the caller gets the OSError naming the program, not a failed run."""
+    with pytest.raises(FileNotFoundError) as e:
+        run_cmd(["rsi-no-such-program"], stdin="unread")
+    assert e.value.filename == "rsi-no-such-program"
+    (tmp_path / "plain.txt").write_text("not executable")
+    with pytest.raises(PermissionError):
+        run_cmd(["./plain.txt"], cwd=tmp_path)
+    with pytest.raises(FileNotFoundError):
+        run_cmd(["true"], cwd=tmp_path / "missing")
+    before = len(os.listdir("/proc/self/fd"))
+    for _ in range(3):
+        run_cmd(["true"])
+        with pytest.raises(FileNotFoundError):
+            run_cmd(["rsi-no-such-program"])
+    assert len(os.listdir("/proc/self/fd")) == before
+    assert not {g for owner, g in sandbox._LIVE_GROUPS if owner == os.getpid()}
 
 
 def test_backstop_stays_within_inherited_soft_and_hard_cpu_limits(checkout_python):
