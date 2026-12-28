@@ -13,7 +13,7 @@ authors:
 repository-code: "https://github.com/GaryTang32/RSI"
 url: "https://github.com/GaryTang32/RSI"
 license: MIT
-version: "0.1.8"
+version: "0.1.9"
 date-released: "2026-12-28"
 keywords:
   - recursive self-improvement

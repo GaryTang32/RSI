@@ -6,6 +6,12 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-28
+
+Shows whether a run pays for itself, adds a keep rule for machines whose speed drifts, and corrects token totals.
+Upgrading from 0.1.8 needs no code changes, but `res.usage["_total"]` now gives different numbers for five methods (see
+Fixed), so do not compare it with totals saved by earlier versions.
+
 ### Added
 
 - `transfer_report` and `rsi improve` say what a version saves per run, in tokens and dollars with intervals, and after how
@@ -17,7 +23,6 @@ Before 1.0, minor versions may change the API.
 
 - `res.usage["_total"]` left out the task model for Meta-Harness and SoL-Pi (often reporting 0 tokens), gave no token count
   for Dream, and counted free cache replays for RRSI and GEPA. It now covers every method's task and proposer calls once.
-
 - Skill: the spend-cap advice named two methods that stop on dollars; six do (rrsi, gepa, evomap, harness2, autoresearch,
   skillopt).
 - Docs: `loss` in the regression check is an average over all tasks, not a share of the original's successes; fixing noisy
@@ -277,7 +282,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.8...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.9...HEAD
+[0.1.9]: https://github.com/GaryTang32/RSI/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/GaryTang32/RSI/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/GaryTang32/RSI/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/GaryTang32/RSI/compare/v0.1.5...v0.1.6
