@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .api import describe_methods, improve, recommend
-from .core import describe_regressions, get_llm, transfer_report
+from .core import describe_regressions, describe_savings, get_llm, transfer_report
 from .trace import inspect
 
 REPO = Path(__file__).resolve().parent.parent
@@ -153,11 +153,14 @@ def cmd_improve(a) -> int:
                 f"{rep['paired']['hi']:+.3f}], n={rep['n']})"
             )
     elif not a.no_transfer:
-        rep = transfer_report(dom, llm_task, {"seed": res.baseline, a.method: res.best}, k=a.k)
+        rep = transfer_report(
+            dom, llm_task, {"seed": res.baseline, a.method: res.best}, k=a.k, search_usage={a.method: res.usage}
+        )
         (out / "transfer.json").write_text(json.dumps(rep, indent=1, default=float))
         for split, row in rep["splits"].items():
             print(f"{split:8s} " + "  ".join(f"{n}={v['S']:.3f}" for n, v in row.items()))
             print(f"{'':8s} {describe_regressions(row[a.method]['regressions'])}")
+            print(f"{'':8s} {describe_savings(row[a.method]['savings'], row[a.method]['vs_reference'])}")
     if (out / "trace.jsonl").exists():
         print("trace:", inspect(out))
     return 0

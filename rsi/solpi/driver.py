@@ -13,7 +13,7 @@ from ..core.artifact import Artifact
 from ..core.domain import Domain
 from ..core.evaluate import Evaluator
 from ..core.ledger import Ledger, Node
-from ..core.llm import LLM, Usage
+from ..core.llm import LLM, Usage, loop_total
 from ..core.run import ImprovementResult
 from .gate import DualGate, GateSpec, HoldoutFirewall, Metrics, metrics_from_eval, solved_threshold
 from .research import (
@@ -260,7 +260,11 @@ class AutoResearchDriver:
         traj = [{k: v for k, v in r.items() if k not in ("composed", "heldout", "lineages")} for r in rounds]
         keys = ("calls", "input_tokens", "output_tokens", "cost_usd", "latency_s")
         tot = sum((Usage(**{k: r["usage"][k] for k in keys}) for r in rounds), Usage())
-        usage = {"research": tot.to_dict(), "_total": tot.to_dict()}
+        roles = (getattr(x, "llm", None) for x in (self.proposer, self.reviewer))
+        writer, critic = (m if isinstance(m, LLM) else None for m in roles)
+        usage = {"research": tot.to_dict(), "_total": loop_total(self.llm, writer, critic)}
+        if writer is None:  # a custom proposer reports its own usage
+            usage["_total"] = {k: v + usage["research"].get(k, 0) for k, v in usage["_total"].items()}
         if self.llm is not None:
             usage["task"] = self.llm.meter.snapshot()
         res = ImprovementResult(

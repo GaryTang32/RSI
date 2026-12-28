@@ -78,13 +78,13 @@ def _drive(r: RRSIRun, T: int | None, start: int, budget: Budget | None, resumed
 
 
 def merged_usage(llms: Sequence[LLM]) -> dict:
-    """Per-role usage summed over distinct backends (+ ``_total``)."""
+    """Per-role usage summed over distinct backends, plus ``_total`` (cache replays excluded)."""
     by: dict[str, Usage] = {}
     for l in llms:
         for role, u in l.meter.by_role.items():
             by[role] = by.get(role, Usage()) + u
     out = {k: v.to_dict() for k, v in by.items()}
-    out["_total"] = sum(by.values(), Usage()).to_dict()
+    out["_total"] = sum((u for role, u in by.items() if not role.endswith(":cached")), Usage()).to_dict()
     return out
 
 

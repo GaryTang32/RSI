@@ -45,6 +45,7 @@ class KeepRule:
     repeats: int = 1
     vary_seed: bool = False
     never_repeat: bool = False
+    paired: bool = False  # re-run the incumbent next to every candidate run (see PairedKeep)
 
     def early_reject(self, first: float, best: Samples | None, direction: str) -> bool:
         return False
@@ -129,6 +130,72 @@ class BootstrapRigorKeep(KeepRule):
 
     def to_json(self):
         return {**super().to_json(), "confidence": self.confidence, "reps": self.gate.reps}
+
+
+class PairedKeep(KeepRule):
+    """Run the candidate and the incumbent in turns, on the same seed, and keep a gain that chance rarely produces.
+
+    Other rules compare a candidate with runs the incumbent made earlier, so a machine that has since become faster
+    or slower (warm caches, other jobs) can look like a gain or a loss. Here every pair is run back to back and the
+    order flips each time (candidate first, then incumbent first), so a steady drift favours each side in turn.
+
+    The test is an exact sign-flip test on the per-pair gains: the share of the ``2**pairs`` ways to swap candidate and
+    incumbent within pairs whose total gain is at least the one observed. Keep iff that share is at most
+    ``1 - confidence``. A candidate no better than the incumbent is then kept at most that often, whatever the shape
+    of the noise, as long as swapping the two within a pair would make no difference. Five pairs are the fewest that
+    can reach 95%, and then the candidate must win every one of them; more pairs allow an occasional loss.
+
+    Running stops as soon as the remaining pairs cannot change a rejection, so most weak candidates cost one or two
+    pairs. The alternation follows arXiv 2611.09218 (BOXBOX); the test and the stopping rule are ours.
+    """
+
+    name = "paired"
+    paired = True
+    MAX_PAIRS = 16  # all 2**pairs swaps are enumerated
+
+    def __init__(
+        self, pairs: int = 5, confidence: float = 0.95, vary_seed: bool = True, never_repeat: bool = True
+    ) -> None:
+        if not 0.5 <= confidence < 1:
+            raise ValueError("confidence must be at least 0.5 and below 1")
+        self.alpha = 1 - confidence + 1e-12
+        need = next(n for n in range(1, 1100) if 0.5**n <= self.alpha)
+        if pairs < need:
+            raise ValueError(f"keep_rule='paired' at confidence {confidence} needs at least {need} pairs, got {pairs}")
+        if pairs > self.MAX_PAIRS:
+            raise ValueError(f"keep_rule='paired' takes at most {self.MAX_PAIRS} pairs, got {pairs}")
+        self.repeats = pairs
+        self.confidence = confidence
+        self.vary_seed = vary_seed
+        self.never_repeat = never_repeat
+
+    def p_value(self, gains: Sequence[float]) -> float:
+        """Sign-flip p-value of the per-pair gains; with fewer than ``pairs`` of them, the lowest it can still reach."""
+        g = np.asarray(gains, float)
+        signs = 1 - 2 * ((np.arange(2 ** len(g))[:, None] >> np.arange(len(g))) & 1)
+        tol = 1e-9 * max(1.0, float(np.abs(g).sum()))
+        return float(np.sum(signs @ g >= g.sum() - tol)) / 2**self.repeats
+
+    def undecided(self, gains: Sequence[float]) -> bool:
+        """Whether the candidate can still be kept if every remaining pair goes its way."""
+        return self.p_value(gains) <= self.alpha
+
+    @staticmethod
+    def gains(cand: Sequence[float], inc: Sequence[float], direction: str) -> list[float]:
+        return [(i - c) if direction == "min" else (c - i) for c, i in zip(cand, inc)]
+
+    def decide(self, cand, inc, ctx):
+        gains = self.gains(cand.values, inc.values, ctx.direction if ctx else "min")
+        p, n = self.p_value(gains), len(gains)
+        ok = n == self.repeats and p <= self.alpha
+        won = sum(g > 0 for g in gains)
+        why = (
+            f"won {won} of {n} pairs, mean gain {np.mean(gains):+.6g}, p {p:.3f} {'<=' if ok else '>'} {self.alpha:.3f}"
+        )
+        return Verdict(ok, why, {"pair_gains": gains, "p_value": p, "confidence": self.confidence})
+
+    def to_json(self):
+        return {**super().to_json(), "confidence": self.confidence}
 
 
 class SimplicityWeighted(KeepRule):
@@ -258,7 +325,7 @@ class GateKeep(KeepRule):
 
 
 def make_keep_rule(spec, **kw) -> KeepRule:
-    """``"upstream" | "strict" | "rigor" | "simplicity" | "rrsi"`` or a :class:`KeepRule` / core :class:`Gate`."""
+    """``"upstream" | "strict" | "rigor" | "paired" | "simplicity" | "rrsi"`` or a :class:`KeepRule` / core :class:`Gate`."""
     if isinstance(spec, KeepRule):
         return spec
     if isinstance(spec, Gate):
@@ -269,6 +336,7 @@ def make_keep_rule(spec, **kw) -> KeepRule:
         "upstream": UpstreamKeep,
         "strict": StrictKeep,
         "rigor": BootstrapRigorKeep,
+        "paired": PairedKeep,
         "simplicity": SimplicityWeighted,
     }
     rule = rules.get(spec) if isinstance(spec, str) else None

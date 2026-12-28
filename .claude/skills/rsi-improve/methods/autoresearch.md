@@ -146,6 +146,7 @@ There is no per-task inner loop: the unit is **one training run = one scalar**.
 | keep rule | lower val_bpb + simplicity + VRAM judgment [program.md:35-37,103-104] | `keep_rule="upstream"` (`eps=0.001, lines_per_eps=20, mem_tol=0.10, mem_blowup=2.0`) | thresholds are rsi choices; only the 0.001/20-line example is upstream's |
 | bare strict | lower = keep, equal or worse = reset [program.md:103-104] | `keep_rule="strict"` | |
 | noise-aware gate | none upstream; MLX port `rigor.py`: 3 runs, P >= 0.95, 20,000 resamples, rng 1234, early reject [code:mlx/rigor.py] | `keep_rule="rigor"`: `repeats=3, confidence=0.95, reps=20000, vary_seed=True` | opt-in; ~25% fewer ideas at equal compute (E5) |
+| alternating gate | none upstream; idea from BOXBOX (arXiv 2611.09218) | `keep_rule="paired"`: `pairs=5, confidence=0.95, vary_seed=True` | opt-in, `workers=1` only; for metrics that depend on machine speed; at 5 pairs the candidate must win all five, 8 pairs find more real gains |
 | noise measurement | none upstream; 5 re-runs suggested [spec 9.4, inferred] | `noise_runs = 0` | only gate rules (`rrsi`, core gates) use delta |
 | crash fixes | fix if easy, give up "after more than a few attempts" [program.md:101,110] | `max_fix_attempts=3`, `crash_fix="agent"` | 3 is rsi's reading (spec 9.4) |
 | seed | `train.py` pins 42 [train.py:458] | `run_seed = 0` | framework-owned, passed to every run |
@@ -180,13 +181,13 @@ From `implementation.md` "Deviations", `claims-audit.md` and `rsi/autoresearch/l
   non-blank, non-`#` lines in editable files; `net > 0` -> keep iff `gain > 0.001*net/20`; `net < 0` -> keep iff
   `gain >= -0.001`; `net = 0` -> `gain > 0`; memory ratio `> 2.0` -> discard, `> 1.10` -> threshold `max(thr,0) + 0.001`,
   inclusive. All thresholds are rsi choices. Spec 9.4 suggested rigor for hardened mode [inferred]; E5 shows rigor tests ~25%
-  fewer ideas at equal compute, so it is opt-in. Other rules: `strict`, `rigor`, `simplicity`, `rrsi`, any core `Gate`.
+  fewer ideas at equal compute, so it is opt-in. Other rules: `strict`, `rigor`, `paired`, `simplicity`, `rrsi`, any core `Gate`.
 - **Timeout status**: upstream says "treat it as a failure (discard and revert)"; rsi logs a killed run as `crash`
   (`0.000000`, `0.0`) and offers no fix.
 - **Confirm and go** is an opt-in callback called *after* the baseline (`loop.run`: `setup`, `baseline`, `confirm_setup`);
   upstream confirms before the first run. Reusing an `out_dir` is refused unless `overwrite=True` (upstream: the branch must
   not exist). Workspace is in memory unless `workspace="git"`.
-- **Baseline**: `keep_rule.repeats` runs (1, or 3 for rigor); a crashing baseline goes through the fix path and raises if it
+- **Baseline**: `keep_rule.repeats` runs (1, or 3 for rigor; 1 for paired, which re-runs the incumbent next to each candidate); a crashing baseline goes through the fix path and raises if it
   stays broken. Optional `noise_runs` extra baseline runs feed `NoiseCalibrator`. Upstream: one run, no noise estimate.
 - **Grader lock.** Upstream: `prepare.py` locked by instruction only; `evaluate_bpb` sums losses from the agent-owned
   `forward`; the budget clock and fast-fail live in editable `train.py`; the metric is grepped from an agent-written log; the

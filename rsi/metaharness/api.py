@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..core.artifact import Artifact
 from ..core.domain import Domain
-from ..core.llm import LLM, CachedLLM, ClaudeCLI, MockLLM
+from ..core.llm import LLM, CachedLLM, ClaudeCLI, MockLLM, loop_total
 from ..core.run import ImprovementResult
 from .config import Config
 from .loop import MetaHarnessLoop
@@ -118,7 +118,11 @@ def run(
         usage["task"] = llm_task.meter.snapshot()
     if llm_propose is not None:
         usage["propose_llm"] = llm_propose.meter.snapshot()
-    usage["_total"] = loop.proposer_usage.to_dict()
+    llms = [llm_task, llm_propose, summarizer_llm]
+    meter_of = getattr(prop, "cli", None) or getattr(prop, "llm", None)
+    usage["_total"] = loop_total(*llms)
+    if not any(meter_of is l for l in llms if l is not None):  # e.g. the coding agent bypasses a CachedLLM's meter
+        usage["_total"] = {k: v + usage["proposer"].get(k, 0) for k, v in usage["_total"].items()}
     usage["shadow_monitor"] = shadow_usage(loop.tr)
     screen = {"screened": loop.screen.n_screened, "rejected": loop.screen.n_rejected} if loop.screen else None
     res = ImprovementResult(

@@ -17,6 +17,7 @@ from .evaluate import EvalResult, Evaluator
 from .ledger import Ledger
 from .llm import LLM
 from .regression import regression_report
+from .savings import savings_report
 from .stats import paired_diff_ci
 
 
@@ -118,6 +119,7 @@ def transfer_report(
     reference: str | None = None,
     cache_dir: str | None = None,
     seed_offset: int = 0,
+    search_usage: dict[str, dict] | None = None,
 ) -> dict[str, Any]:
     """Report-only step: score each arm unchanged on every split, paired against ``reference``.
 
@@ -133,17 +135,23 @@ def transfer_report(
         reference: the arm the others are compared with (default: the first).
         cache_dir: cache model replies here.
         seed_offset: 0 repeats the loop's trial seeds (with a cache, a free replay); e.g. 100 re-scores afresh.
+        search_usage: arm name -> the ``usage`` of the run that produced it, e.g. ``{"rrsi": res.usage}``; adds how many
+            runs it takes to pay the search back.
 
     Returns:
         ``{"splits": {split: {arm: {"S", "C", "steps", "families", "missing", "tasks", "vs_reference",
-        "regressions"}}},
+        "regressions", "savings"}}},
         "unseen_mean": {arm: mean score over holdout and ood}, ...}``. ``vs_reference`` is a paired bootstrap
         interval of the difference against ``reference``; ``regressions`` lists the tasks the arm broke and says
-        whether that is more than noise (:func:`rsi.core.regression.regression_report`; needs ``k`` of 2 or more).
+        whether that is more than noise (:func:`rsi.core.regression.regression_report`; needs ``k`` of 2 or more);
+        ``savings`` compares tokens and dollars per run (:func:`rsi.core.savings.savings_report`).
     """
     # loops use seeds from 0: offset 0 repeats (with a cached LLM, replays) their samples, e.g. 100 re-scores afresh
     ev = Evaluator(domain, llm, workers=workers, allow_sealed=True, cache_dir=cache_dir, seed_offset=seed_offset)
     reference = reference or next(iter(arms))
+    search_usage = search_usage or {}
+    if unknown := sorted(set(search_usage) - set(arms)):
+        raise ValueError(f"search_usage names no such arm: {unknown}")
     out: dict[str, Any] = {"splits": {}, "reference": reference, "k": k, "seed_offset": seed_offset}
     for split in splits:
         if split not in domain.tasks.splits:
@@ -164,6 +172,7 @@ def transfer_report(
                 "tasks": ts,
                 "vs_reference": cmp,
                 "regressions": regression_report(res[reference], r) if name != reference else None,
+                "savings": savings_report(res[reference], r, search_usage.get(name)) if name != reference else None,
             }
         out["splits"][split] = row
     unseen = [s for s in splits if s in ("holdout", "ood") and s in out["splits"]]

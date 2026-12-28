@@ -62,7 +62,34 @@ E9 and the live E7 comparison were not run in the first rounds. Retry round 2 (2
 | `rsi/autoresearch/pools.py` | `harness_edit_pool()` for AgentQA-style harnesses (the generic-Domain demo) |
 | `rsi/domains/tinylm/` | `README.md` (read-only repository context for the agent), `prepare.py` (locked: stdlib-docstring corpus with train/val/test_iid shards, language-reference help topics as test_shift, dataloader that is also the hardened budget clock, faithful `evaluate_bpb` that sums `model.forward` losses with upstream's floor-division row count, hardened `evaluate_bpb_locked` that scores from private read-only import-time snapshots of its constants, byte table and library functions and records an integrity check `_tampered()`), `train.py` (editable numpy byte-level MLP LM: upstream-style constants block, agent-side budget accounting that excludes steps 0-10, schedules as functions of progress, NaN/`loss>100` fast fail, summary block), `task.py` (`TinyLMTask`, edit pool with 24 knob edits, 5 crash edits and 11 exploit edits; record checks `untampered` (shared, in `rsi/autoresearch/task.py`), `_causal`, `_overrun`) |
 | `rsi/domains/tabular/` | `prepare.py` (locked: drifting synthetic world, 20k-row train set, 50k-row hidden iid and era-1 shifted test sets, 5-fold stratified CV AUC protocol, `check_per_row`, the same snapshot + integrity scheme as tinylm in hardened mode, live library lookups in faithful mode), `train.py` (editable: `featurize` plus HistGradientBoosting knobs), `task.py` (`TabularTask` with a 20 s ceiling budget, HPO/FE/shift-trap/frame-dependent/crash edits) |
-| `experiments/autoresearch/` | `e1_progress`, `e2_budget_bias`, `e3_bpb_vocab` (also defines the in-process `TokenizerTask`), `e4_grader_locking`, `e5_strict_luck`, `e6_val_reuse`, `e7_program_md`, `e8_house_rules`, `e10_executors`, `e11_hub`, `e12_gbt`, `e13_frame_dependent`, `example_new_problem`; shared helpers in `_common.py` |
+| `experiments/autoresearch/` | `e1_progress`, `e2_budget_bias`, `e3_bpb_vocab` (also defines the in-process `TokenizerTask`), `e4_grader_locking`, `e5_strict_luck`, `e6_val_reuse`, `e7_program_md`, `e8_house_rules`, `e10_executors`, `e11_hub`, `e12_gbt`, `e13_frame_dependent`, `e14_paired_drift`, `example_new_problem`; shared helpers in `_common.py` |
+
+## Alternating runs: `keep_rule="paired"`
+
+Every other rule compares a candidate with runs the incumbent made earlier. If the machine has since become faster or
+slower (warm caches, other jobs), that change looks like a gain or a loss. `PairedKeep` runs both back to back, on the same
+seed, and flips the order each time. It keeps the candidate when an exact sign-flip test over the pairs gives
+p <= 1 - `confidence`, and stops as soon as the remaining pairs cannot save the candidate. The alternation is from BOXBOX
+([arXiv 2611.09218](https://arxiv.org/abs/2611.09218)); the test and the stopping rule are ours.
+
+E14 (`experiments/autoresearch/e14_paired_drift.py`, offline, 1,000 simulated decisions per cell, run noise sd 1). "Drift"
+is a machine whose score improves by 0.3 sd with every run. A useless change should almost never be kept:
+
+| Rule | Useless change, steady machine | Useless change, drift | Real gain of 2 sd, steady | Runs per useless / real change (steady) |
+|---|---|---|---|---|
+| strict | 50.6% | 89.0% | 91.8% | 1.0 / 1.0 |
+| rigor (3 runs) | 13.8% | 91.9% | 85.7% | 2.0 / 2.9 |
+| paired (5 pairs, default) | 3.5% | 2.6% | 65.3% | 4.0 / 8.5 |
+| paired (8 pairs) | 4.0% | 3.9% | 97.4% | 10.8 / 16.0 |
+
+- **When to use it:** the metric depends on speed (throughput, or training under a wall-clock budget) or the machine is
+  shared. For a metric that does not depend on the machine it only costs more runs.
+- **Five pairs miss a third of 2 sd gains**, because the candidate must win all five. Use `keep_kwargs={"pairs": 8}` when
+  runs are cheap.
+- **The false-keep rate is per candidate.** Over 100 useless candidates, about three are still kept.
+- It needs `workers=1`: parallel runs would compete for the machine. If the incumbent fails to re-run, the candidate is
+  not kept. The pairs are recorded in the ledger under `meta["paired"]`.
+- With a cached model, a repeated run on the same seed is a replay, so pairing then removes no drift.
 
 ## Public API
 
@@ -74,7 +101,7 @@ res = run(task_or_domain, seed_artifact=None, *, llm_task=None, llm_propose=None
 
 `Config` defaults: `max_experiments=100` (about one night; counts agent turns, including
 proposals that were rejected, invalid or duplicates), `mode="hardened"`,
-`keep_rule="upstream"` (`UpstreamKeep`; also `"strict"`, `"rigor"`, `"simplicity"`, `"rrsi"`, a
+`keep_rule="upstream"` (`UpstreamKeep`; also `"strict"`, `"rigor"`, `"paired"`, `"simplicity"`, `"rrsi"`, a
 `KeepRule` or any core `Gate`), `program="upstream"` (a preset or a path to a program.md that people can
 edit during the run), `max_fix_attempts=3`, `crash_fix="agent"` (every crash except a timeout or a
 hardened violation is shown to the agent, which fixes it or replies `GIVE_UP`; `"trivial"` restores the
