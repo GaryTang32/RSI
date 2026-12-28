@@ -16,6 +16,12 @@ Before 1.0, minor versions may change the API.
   references, including the benchmarks where they lost or gained nothing.
 - README: "Adopt RSI: step by step". `reports/`: a landscape and cost survey of RSI solutions.
 
+### Fixed
+
+- **Sandbox limits apply before the program starts.** `run_cmd` set the CPU and memory limits just after starting the
+  child, so on a busy machine a fast program could run without them for a moment (and one test failed at random). A
+  small launcher now sets the limits and then becomes the program. Each sandboxed call takes about 10 ms longer.
+
 ## [0.1.7] - 2026-12-16
 
 A harder SkillOpt vs GEPA comparison and a fix to SkillOpt's spend cap. Upgrading from 0.1.6 needs no code changes;

@@ -37,20 +37,41 @@ class RunResult:
         return "\n".join((self.stdout + "\n" + self.stderr).strip().splitlines()[-n:])
 
 
-def _apply_limits(pid: int, cpu_s: int | None, mem_mb: int | None) -> None:
-    """Set CPU / address-space rlimits on a just-started child (``preexec_fn`` can deadlock with threads)."""
+def _limits(cpu_s: int | None, mem_mb: int | None) -> list[tuple[int, int, int]]:
+    """(resource, soft, hard) for the child's CPU and address-space limits."""
     limits = []
     if cpu_s:
         hard = resource.getrlimit(resource.RLIMIT_CPU)[1]  # never above a hard limit this process may not raise
         hard = cpu_s + 5 if hard == resource.RLIM_INFINITY else min(cpu_s + 5, hard)
-        limits.append((resource.RLIMIT_CPU, (min(cpu_s, hard), hard)))
+        limits.append((resource.RLIMIT_CPU, min(cpu_s, hard), hard))
     if mem_mb:
-        limits.append((resource.RLIMIT_AS, (mem_mb * 1024 * 1024,) * 2))
-    for which, limit in limits:  # one at a time: a limit that cannot be set never drops the other
-        try:
-            resource.prlimit(pid, which, limit)
-        except (ProcessLookupError, PermissionError, ValueError):
-            pass
+        limits.append((resource.RLIMIT_AS, mem_mb * 1024 * 1024, mem_mb * 1024 * 1024))
+    return limits
+
+
+#: Sets its own rlimits, then becomes the program (same pid), so the program never runs without them. Limiting the
+#: child from here after the start is a race, and ``preexec_fn`` can deadlock with threads. It undoes what Python's
+#: startup changes: the ignored signals, and the LC_CTYPE it may export.
+_LAUNCHER = """\
+import os, resource, signal, sys
+token, lc_ctype, limits, *cmd = sys.argv[1:]
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+signal.signal(signal.SIGXFSZ, signal.SIG_DFL)
+os.environ.pop("LC_CTYPE", None)
+if lc_ctype:
+    os.environ["LC_CTYPE"] = lc_ctype[1:]
+for x in limits.split():
+    which, soft, hard = map(int, x.split(","))
+    try:
+        resource.setrlimit(which, (soft, hard))
+    except (ValueError, OSError):
+        pass  # one at a time: a limit that cannot be set never drops the other
+try:
+    os.execvp(cmd[0], cmd)
+except OSError as e:
+    os.write(2, f"{token} {e.errno}\\n".encode())
+    os._exit(127)
+"""
 
 
 #: (owner pid, process group) of every sandboxed child still running
@@ -203,12 +224,18 @@ def run_cmd(
     # a fixed hash seed: printed sets/dicts come out in one order, so model-facing tool output is replayable
     base_env.setdefault("PYTHONHASHSEED", "0")
     base_env.update(env or {})
+    if cpu_s is None and timeout_s and math.isfinite(timeout_s):
+        cpu_s = _cpu_backstop(timeout_s)
+    cmd = list(cmd)
+    token = f"rsi-launch-{secrets.token_hex(8)}"  # marks the launcher's own error; the program never sees it
+    lc_ctype = f"={base_env['LC_CTYPE']}" if "LC_CTYPE" in base_env else ""
+    limits = " ".join(f"{w},{soft},{hard}" for w, soft, hard in _limits(cpu_s, mem_mb))
     t0 = time.time()
     with _LIVE_LOCK:  # spawn and register in one step, so close_sandboxes() never misses a child
         if os.getpid() in _CLOSED:
             raise _closed_error()
         proc = subprocess.Popen(
-            list(cmd),
+            [sys.executable, "-I", "-S", "-c", _LAUNCHER, token, lc_ctype, limits, *cmd],
             cwd=str(cwd) if cwd else None,
             env=base_env,
             stdin=subprocess.PIPE if stdin is not None else None,
@@ -219,12 +246,9 @@ def run_cmd(
         )
         live = (os.getpid(), proc.pid)
         _LIVE_GROUPS.add(live)
-    if cpu_s is None and timeout_s and math.isfinite(timeout_s):
-        cpu_s = _cpu_backstop(timeout_s)
-    _apply_limits(proc.pid, cpu_s, mem_mb)
     try:
         out, err = proc.communicate(input=stdin, timeout=timeout_s)
-        return RunResult(proc.returncode, out, err, time.time() - t0, False)
+        rr = RunResult(proc.returncode, out, err, time.time() - t0, False)
     except subprocess.TimeoutExpired:
         _killpg(proc.pid)
         out, err = proc.communicate()
@@ -240,6 +264,10 @@ def run_cmd(
         if proc.returncode is not None:  # reaped; one that is not stays registered for close_sandboxes()
             with _LIVE_LOCK:
                 _LIVE_GROUPS.discard(live)
+    if rr.returncode == 127 and token in rr.stderr:  # the program could not be started: raise as subprocess does
+        code = int(rr.stderr.split(token, 1)[1].split()[0])
+        raise OSError(code, os.strerror(code), str(cmd[0]))
+    return rr
 
 
 def run_python(
