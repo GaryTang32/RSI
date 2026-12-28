@@ -102,10 +102,28 @@
   "sha256": "914ef3fbea1a6215ec227a7384e1fc902b9529abb812277348bf25dc032dda61"
  },
  {
+  "file": "harness2/paper.txt",
+  "origin": "https://arxiv.org/html/2610.14224v1",
+  "bytes": 117152,
+  "sha256": "5f0a95cae88ffe49d0d0965af12111534aba709513c5a21b1ef5f3a3bab7eaf0"
+ },
+ {
+  "file": "harness2/recurva_2612.29132v2.txt",
+  "origin": "https://arxiv.org/html/2612.29132v2",
+  "bytes": 75079,
+  "sha256": "0e782995b949e806cc4705b71d672e6c8ffbbada864962e1c85ad76f806edd43"
+ },
+ {
   "file": "metaharness/paper.txt",
   "origin": "https://arxiv.org/html/2603.28052v1",
   "bytes": 88511,
   "sha256": "cb765a901f33a54604d0c96ecfa275c57c3692330742be7180a8b77ef8192da2"
+ },
+ {
+  "file": "rrsi/efficiency_2612.22689.txt",
+  "origin": "https://arxiv.org/pdf/2612.22689 (pdftotext -layout)",
+  "bytes": 208602,
+  "sha256": "355afb3a10da4d51b71756f3551e2aadd78aa8ae7b7babdf3f5a622424e484d7"
  },
  {
   "file": "rrsi/paper_v1.txt",
@@ -130,11 +148,5 @@
   "origin": "https://arxiv.org/pdf/2609.20519v1 (pdftotext)",
   "bytes": 428903,
   "sha256": "4caafcc30cc8f4a22fc3b440994bcd5772442e0f063b28baff9b507e391cf18f"
- },
- {
-  "file": "harness2/paper.txt",
-  "origin": "https://arxiv.org/html/2610.14224v1",
-  "bytes": 117152,
-  "sha256": "5f0a95cae88ffe49d0d0965af12111534aba709513c5a21b1ef5f3a3bab7eaf0"
  }
 ]

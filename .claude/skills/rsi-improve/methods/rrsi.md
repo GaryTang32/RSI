@@ -274,4 +274,7 @@ Give the domain `components`/`structural_components` and sealed `holdout`/`ood`;
 - Domain guards bound each step, not cumulative drift (valid rate can still slide over many sub-tolerance steps).
 - Cost: every surviving candidate is a full evolve evaluation (`m * |D| * k` trials/round) plus analyst, proposer, critic
   and shadow-monitor calls. Cap spend with `Budget(max_usd=...)` and cache the LLMs.
+- Token saving is not free quality: in an independent retest that kept the cheapest near-baseline variant (arXiv
+  2612.22689), held-out tokens fell 22.68% on ALFWorld with quality within noise, but AppWorld lost 5.21 points, and the ALFWorld
+  search paid for itself only after about 80,000 tasks. See `docs/methods/rrsi/README.md`.
 - Needs enough evolve tasks for a stable `S_hat` and a strong proposer; small splits make paired CIs too wide to rank.

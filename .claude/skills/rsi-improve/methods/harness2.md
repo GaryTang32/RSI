@@ -197,6 +197,9 @@ GEPA) uses more information. `res.best` is H0; do not run `transfer_report` on i
 - **No correctness signal**: the selector judges deliverables by reading them; with near-identical outputs it is
   close to random, and it can prefer a weaker one (the paper's nine regressions [paper E.6]). Offline Best-of-n with
   the same selector did not beat one H0 draw.
+- **Weak without objective feedback in the task**: an independent rebuild (Recurva, arXiv 2612.29132v2, k = 1) gained
+  14.40 points on CyberGym but only 1.04 [-1.08, +3.98] on Harvey LAB, where all-pass fell from 13% to 8%. See
+  `docs/methods/harness2/README.md`.
 - **Shared premise**: candidates and composer share model biases; agreement is support, not proof [paper App. H].
 - **Leak tripwire stops the run**: any grader phrase or `"score":` key in a trajectory raises `GraderLeak`, except
   inside the task's own text (its request, raw input and source files), quoted whole or cut off; fix the domain or its

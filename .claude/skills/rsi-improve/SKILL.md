@@ -164,6 +164,10 @@ decision, state, and shadow held-out scores (never shown to the loop). Check tha
 
 ## 7. Report honestly
 
+Name the tasks the change broke, even when the mean went up: `transfer_report` gives each arm `regressions`, with
+`broke` (tasks), `fell` (families) and `regressed` (True when the losses exceed the original's own run-to-run noise;
+None with `k=1`, so use `k=2` or more). `regressed: False` does not mean nothing broke: small splits miss real damage.
+
 Give baseline vs final on evolve, holdout and ood with the paired CI from `transfer_report`, tokens per task,
 dollars, and what the kept edits actually were. If nothing was kept, or the final harness is the seed, lead with that:
 "no change beat the noise band; the original is kept", then list what was tried and why each was rejected. That is a

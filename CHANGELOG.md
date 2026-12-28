@@ -6,6 +6,16 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+
+- **Regression check**: `rsi.core.regression_report` lists the tasks a change broke and says whether the losses exceed
+  the original's own run-to-run noise, after the "Error Book" of arXiv 2612.16674. `transfer_report` includes it as
+  `regressions`, `rsi improve` prints it, and `experiments/core-qa/regression_check_power.py` measures how often it
+  flags. It only reports; no keep rule changed.
+- Independent retests of RRSI (arXiv 2612.22689) and Harness² (arXiv 2612.29132) in those methods' READMEs and skill
+  references, including the benchmarks where they lost or gained nothing.
+- README: "Adopt RSI: step by step". `reports/`: a landscape and cost survey of RSI solutions.
+
 ### Fixed
 - `rsi.core.sandbox`: on a loaded machine a sandboxed program could start before its CPU and memory limits were set. A
   small launcher now sets the limits and then becomes the program, which adds about 10 ms to each run.

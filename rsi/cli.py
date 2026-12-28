@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .api import describe_methods, improve, recommend
-from .core import get_llm, transfer_report
+from .core import describe_regressions, get_llm, transfer_report
 from .trace import inspect
 
 REPO = Path(__file__).resolve().parent.parent
@@ -157,6 +157,7 @@ def cmd_improve(a) -> int:
         (out / "transfer.json").write_text(json.dumps(rep, indent=1, default=float))
         for split, row in rep["splits"].items():
             print(f"{split:8s} " + "  ".join(f"{n}={v['S']:.3f}" for n, v in row.items()))
+            print(f"{'':8s} {describe_regressions(row[a.method]['regressions'])}")
     if (out / "trace.jsonl").exists():
         print("trace:", inspect(out))
     return 0
