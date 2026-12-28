@@ -7,6 +7,7 @@ import json
 import os
 import resource
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -270,16 +271,51 @@ def test_child_gets_a_cpu_backstop_from_its_wall_timeout():
 
 
 def test_a_refused_cpu_limit_keeps_the_memory_limit(monkeypatch):
-    real = resource.prlimit
+    real = sandbox._limits
+    refused = (resource.RLIMIT_CPU, 20, 10)  # soft above hard: the kernel refuses it, even for root
+    monkeypatch.setattr(sandbox, "_limits", lambda cpu_s, mem_mb: [refused, *real(None, mem_mb)])
+    probe = _py("import resource as r; print(r.getrlimit(r.RLIMIT_CPU)[1], r.getrlimit(r.RLIMIT_AS)[0])")
+    hard = str(resource.getrlimit(resource.RLIMIT_CPU)[1])
+    assert run_cmd(probe, timeout_s=10, cpu_s=100, mem_mb=512).stdout.split() == [hard, MEM_512]
 
-    def refuse_cpu(pid, res, limits=None):
-        if res == resource.RLIMIT_CPU and limits is not None:
-            raise PermissionError("not permitted")
-        return real(pid, res, limits) if limits is not None else real(pid, res)
 
-    monkeypatch.setattr(sandbox.resource, "prlimit", refuse_cpu)
-    probe = _py("import resource as r; print(r.getrlimit(r.RLIMIT_AS)[0])")
-    assert sandbox.run_cmd(probe, timeout_s=10, cpu_s=100, mem_mb=512).stdout.strip() == MEM_512
+def test_limits_are_in_force_before_the_program_starts(monkeypatch):
+    """Even if this process is descheduled right after starting the child (a busy machine), the child is limited."""
+
+    class SlowPopen(subprocess.Popen):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            time.sleep(0.5)
+
+    monkeypatch.setattr(sandbox.subprocess, "Popen", SlowPopen)
+    out = run_cmd(["cat", "/proc/self/limits"], timeout_s=10, cpu_s=7, mem_mb=512).stdout
+    limits = {line[:26].strip(): line[26:].split()[:2] for line in out.splitlines()}
+    assert limits["Max cpu time"] == ["7", "12"] and limits["Max address space"] == [MEM_512, MEM_512]
+
+
+@pytest.mark.parametrize("env", [{}, {"LC_CTYPE": "C"}, {"LC_ALL": "C.UTF-8"}])
+def test_the_program_starts_as_if_run_directly(monkeypatch, env):
+    """The launcher that sets the limits leaves no trace: same environment, arguments and signal handling."""
+    for k in ("LANG", "LC_ALL", "PYTHONPATH"):
+        monkeypatch.delenv(k, raising=False)
+    kept = {k: os.environ[k] for k in sandbox.SAFE_ENV_KEYS if k in os.environ}
+    threads = {f"{k}_NUM_THREADS": "1" for k in ("OMP", "OPENBLAS", "MKL")}
+    seen = dict(line.split("=", 1) for line in run_cmd(["env"], env=env).stdout.splitlines())
+    assert seen == {**threads, "PYTHONHASHSEED": "0", **kept, **env}
+    cmd = ["grep", "^Sig[BI]", "/proc/self/status"]
+    assert run_cmd(cmd).stdout == subprocess.run(cmd, capture_output=True, text=True).stdout
+    assert run_cmd(["printf", "%s|", "-c", "", "a b", "\u00e9"]).stdout == "-c||a b|\u00e9|"
+
+
+def test_a_program_that_cannot_start_raises_like_subprocess(tmp_path):
+    plain = tmp_path / "plain.txt"
+    plain.write_text("not a program")
+    for cmd, exc in ((["rsi-no-such-program"], FileNotFoundError), ([str(plain)], PermissionError)):
+        with pytest.raises(exc) as e:
+            run_cmd(cmd, timeout_s=10)
+        assert e.value.filename == cmd[0]
+    assert run_cmd(["sh", "-c", "echo no >&2; exit 127"]).returncode == 127  # the program's own 127 is a result
+    assert not sandbox._LIVE_GROUPS
 
 
 def test_backstop_stays_within_inherited_soft_and_hard_cpu_limits(checkout_python):
