@@ -6,11 +6,6 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
-### Added
-
-- `reports/New RSI papers vs our methods/`: how ten recent RSI papers differ from the nine methods here, one report each,
-  with an overview and a ranked list of what is worth adding.
-
 ### Fixed
 
 - Skill: the spend-cap advice named two methods that stop on dollars; six do (rrsi, gepa, evomap, harness2, autoresearch,
