@@ -177,6 +177,33 @@ null candidates at R = 2, 5.8% at R = 3, 5.0% at R = 5 and 2.5% at R = 10 (nomin
 band (`small_sample=True`) kept 4.2%, 1.7%, 0.8% and 1.7%. `noise_from_repeats` therefore warns below
 R = 5.
 
+## Regression check: `rsi/core/regression.py`
+
+A higher mean can hide tasks that an edit broke. `regression_report(parent, cand)` counts losses apart from gains, and
+`transfer_report` adds it to every arm as `regressions` (so it is in `transfer.json`, and `rsi improve` prints it). The
+quantities are those of the "Error Book" in Li et al., [arXiv 2612.16674](https://arxiv.org/abs/2612.16674) §3.1, written
+from its equations; the paper's repair step and its acceptance thresholds are not implemented. It only reports: no loop
+or gate reads it.
+
+- `loss` is the share of the original's successes that the new version loses. `self_noise` is the loss the original shows
+  against itself between repeated trials. `excess_loss` is the difference, with a 95% bootstrap interval over tasks (the
+  interval is ours, not the paper's). `regressed` is True when all of it is above zero.
+- `broke` and `fixed` list the tasks whose mean score moved by at least 0.5; `fell` lists the task families that got worse.
+- It needs scores in [0, 1] and at least two trials per task. With one trial it lists tasks but gives no verdict.
+
+How often it flags, over 1,000 simulated comparisons per cell (`experiments/core-qa/regression_check_power.py`, offline,
+seconds). In every column but the first, the new version also fixes tasks the original always failed (up to ten):
+
+| Tasks | Trials | Nothing changed | Fixes only | Breaks 5% | Breaks 10% | Breaks 20% |
+|---|---|---|---|---|---|---|
+| 20 | 2 | 0.4% | 0.4% | 2% | 11% | 65% |
+| 20 | 3 | 1.0% | 1.0% | 4% | 15% | 84% |
+| 75 | 2 | 1.5% | 1.5% | 30% | 93% | 100% |
+| 75 | 3 | 1.7% | 1.7% | 48% | 99% | 100% |
+
+False alarms are rare, but **an unflagged report is not a clean bill of health**: with 20 tasks it misses 10% breakage
+about nine times in ten. Read `broke` and `fell` whatever the flag says.
+
 ## Live smoke
 
 * **Round 1** (`tests/core/test_core_live.py`, about $0.017 per run, recorded in

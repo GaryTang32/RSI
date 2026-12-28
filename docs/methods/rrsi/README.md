@@ -28,3 +28,32 @@ Harness evolution with seven guards (annealed edit budget, failure memory, force
 python -m pytest tests/rrsi                       # offline tests
 python -m rsi.cli experiments rrsi                 # list experiments
 ```
+
+## Independent retest: token efficiency (Dec 2026)
+
+[Li et al., arXiv 2612.22689](https://arxiv.org/abs/2612.22689) ran RRSI on five benchmarks with two search runs each
+(S01, S02). It is a different test from the RRSI paper's: they changed the keep rule to take the *cheapest* variant that
+stays close to the original quality, so it asks "does RRSI cut tokens safely?", not "does it raise the score?". The task
+model was Qwen3.8-27B. We read the paper; we did not rerun it.
+
+Change against the unmodified harness on held-out tasks, mean of both runs, 95% intervals:
+
+| Benchmark | Tasks | Quality (points) | Tokens saved | Runs that passed the authors' selection check |
+|---|---|---|---|---|
+| ALFWorld | 274 | +0.91 [-0.18, +2.17] | **+22.68%** [+18.12, +27.10] | 2 of 2 |
+| HotpotQA | 1,000 | **+1.75** [+0.80, +2.70] | **+6.75%** [+5.18, +8.33] | 1 of 2 |
+| τ²-Bench | 60 | -2.50 [-10.34, +5.00] | +5.86% [-1.84, +13.29] | 2 of 2 |
+| IFBench | 120 | -3.33 [-9.58, +2.50] | -7.25% [-18.34, +2.90] | 1 of 2 |
+| AppWorld | 585 | **-5.21** [-7.35, -3.08] | **+8.19%** [+5.18, +11.10] | 0 of 2 |
+
+- **One clear win, one clear loss.** ALFWorld got cheaper with quality within noise. On AppWorld the only policy tested lost
+  10.43 points (53.85 to 43.42); it had already failed the selection check, which would have stopped it from shipping.
+- **Six of ten runs passed selection.** The rest either failed it and were tested for information only, or found no
+  finalist and reused the original's results, which pulls the means above towards zero.
+- **Passing selection is not proof.** τ²-Bench S01 passed and then lost 13.33 points on 60 held-out tasks; S02 passed
+  and gained 8.33.
+- **Search cost is large.** On ALFWorld the search used 161.75M and 151.36M tokens and saved 2,034 and 1,731 tokens per
+  task, so it pays for itself after about 79,500 and 87,500 tasks.
+
+What to take from it: use RRSI for token cost only on a task you will run tens of thousands of times, and check held-out
+quality before you ship the cheaper harness.

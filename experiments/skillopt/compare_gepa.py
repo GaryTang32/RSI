@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 import rsi
-from rsi.core import Artifact, Evaluator, MockLLM, noise_from_trials
+from rsi.core import Artifact, Evaluator, MockLLM, describe_regressions, noise_from_trials
 from rsi.core.stats import paired_diff_ci
 from rsi.gepa import GenericReflectionLM
 from rsi.skillopt import GenericSkillOptLM
@@ -123,10 +123,15 @@ def cmd_report(a) -> dict:
             "vs_seed": d,
             "rules": by_rule,
             "families": by_family,
+            "regressions": row["regressions"],
             "prompt": arms[name]["prompt.md"],
         }
         gain = f"{d['mean_diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]" if d else "-"
         print(f"{name:14s} {row['S']:8.3f}  {gain:24s} " + "  ".join(f"{by_rule[r]:12.2f}" for r in rules))
+    print()
+    for name in arms:
+        if name != "seed":
+            print(f"{name:14s} {describe_regressions(out['arms'][name]['regressions'])}")
     for method in ("skillopt", "gepa"):
         names = [n for n in arms if n.startswith(method + "_")]
         if not names:

@@ -16,6 +16,7 @@ from .domain import Domain
 from .evaluate import EvalResult, Evaluator
 from .ledger import Ledger
 from .llm import LLM
+from .regression import regression_report
 from .stats import paired_diff_ci
 
 
@@ -134,9 +135,11 @@ def transfer_report(
         seed_offset: 0 repeats the loop's trial seeds (with a cache, a free replay); e.g. 100 re-scores afresh.
 
     Returns:
-        ``{"splits": {split: {arm: {"S", "C", "steps", "families", "missing", "tasks", "vs_reference"}}},
+        ``{"splits": {split: {arm: {"S", "C", "steps", "families", "missing", "tasks", "vs_reference",
+        "regressions"}}},
         "unseen_mean": {arm: mean score over holdout and ood}, ...}``. ``vs_reference`` is a paired bootstrap
-        interval of the difference against ``reference``.
+        interval of the difference against ``reference``; ``regressions`` lists the tasks the arm broke and says
+        whether that is more than noise (:func:`rsi.core.regression.regression_report`; needs ``k`` of 2 or more).
     """
     # loops use seeds from 0: offset 0 repeats (with a cached LLM, replays) their samples, e.g. 100 re-scores afresh
     ev = Evaluator(domain, llm, workers=workers, allow_sealed=True, cache_dir=cache_dir, seed_offset=seed_offset)
@@ -160,6 +163,7 @@ def transfer_report(
                 "missing": r.n_missing,
                 "tasks": ts,
                 "vs_reference": cmp,
+                "regressions": regression_report(res[reference], r) if name != reference else None,
             }
         out["splits"][split] = row
     unseen = [s for s in splits if s in ("holdout", "ood") and s in out["splits"]]
