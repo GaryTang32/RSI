@@ -26,14 +26,16 @@ There is no claims audit yet; the skill reference `.claude/skills/rsi-improve/me
 - **It works where tasks give objective feedback while they run.** On CyberGym, 269 tasks went from failing to solved
   and 52 went the other way, about five to one.
 - **It added almost nothing where they do not.** On Harvey LAB the gain came from two tasks that previously delivered
-  nothing. On the 97 tasks both delivered, the score fell from 90.71% to 90.00%, and tasks passing every check fell from
-  13% to 8%.
+  nothing. On the 97 tasks both delivered, the score fell from 90.71% to 90.00%. Over all 100 tasks, those passing
+  every check fell from 13% to 8% (-5.00 [-11.00, +1.00]).
 - **The final pick leaves gains behind.** On 11.55% of CyberGym tasks the submitted answer failed while another
   candidate had solved it; a perfect pick would have reached 54.41%.
 
 **Which lessons to keep.** They also compared keeping every lesson with keeping only those that beat the original on
 held-out tasks (WorkBuddy Bench Office, 20 tasks, one run per setting). Mean test reward was 0.639 for the original,
-0.675 keeping all and 0.684 keeping the winners; the last two do not differ clearly ([-0.042, +0.061]). Of the 11 lessons
+0.675 keeping all and 0.684 keeping the winners; the last two do not differ clearly ([-0.042, +0.061]), and the
+intervals against the original also include zero. Of the 11 lessons
 the stricter rule kept, 7 had gains within one standard deviation of measurement noise. A "better than zero" rule
-therefore keeps luck; require a gain larger than the noise band, as the `MinGain` gate in
+therefore keeps luck. A stricter filter cannot repair weak edits, though: their edits gained +0.022 on the task they came
+from and -0.000 on held-out ones. If you do filter by score, require a gain larger than the noise band, as the `MinGain` gate in
 [`rsi/core/gates.py`](../../../rsi/core/gates.py) does.

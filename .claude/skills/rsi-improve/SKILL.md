@@ -141,8 +141,9 @@ res.save()
 report = rsi.transfer_report(dom, llm, {"seed": res.baseline, "rrsi": res.best}, k=2)   # where YOU read the sealed splits
 ```
 Before a live run:
-- **Cap the spend.** Only autoresearch (`max_usd`) and EvoMap (`budget=Budget(max_usd=...)`) stop on dollars;
-  Dream caps agent calls (`max_calls`). For the others check `llm.meter.total().cost_usd` between runs.
+- **Cap the spend.** Pass `budget=Budget(max_usd=...)` to rrsi, gepa, evomap or harness2; set `max_usd` in the config of
+  autoresearch, skillopt or harness2. Dream caps agent calls (`max_calls`). Meta-Harness and SoL-Pi have no dollar cap:
+  check `llm.meter.total().cost_usd` between runs.
 - **Always pass `cache_dir`** (or wrap the model in `CachedLLM`): an interrupted run resumes from the cache,
   and a finished run can be replayed offline at $0 to check it.
 - Live models need the `claude` CLI or an API key; usage limits can stop a long run part-way, so prefer

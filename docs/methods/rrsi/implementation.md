@@ -164,6 +164,9 @@ Not run: E8 (history conditioning with a real LLM; the mock proposers' history u
 
 ## 4. HarnessWorld (the Tier-1 domain)
 
+It is a synthetic test world of our own, unrelated to the later paper of the same name (arXiv 2612.15249), which trains a
+model to predict the effect of harness edits.
+
 HarnessWorld follows spec §9.2 Tier 1 [inferred design]. Default `WorldConfig`:
 * **Tasks.** 100 evolve, 100 ID held-out and 100 OOD tasks. Evolve and held-out use the practice families {extract, arith, plan, format}; OOD uses shifted families {units, code, search, dates}, has more tool-surface tasks and is +0.4 logit harder.
 * **Rewards.** Each task has 16 rubric criteria, so a trial's reward is Binomial(16, p)/16, and the noise band is about 1.6 pts (bootstrap δ, k = 2).

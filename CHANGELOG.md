@@ -6,6 +6,14 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Fixed
+
+- Skill: the spend-cap advice named two methods that stop on dollars; six do (rrsi, gepa, evomap, harness2, autoresearch,
+  skillopt).
+- Docs: `loss` in the regression check is an average over all tasks, not a share of the original's successes; fixing noisy
+  tasks can hide damage from its flag; and the RRSI and Harness² retest sections now state the retests' other differences
+  and intervals.
+
 ## [0.1.8] - 2026-12-28
 
 A check that shows which tasks a change broke, sandbox limits that hold from the program's first instruction, and
