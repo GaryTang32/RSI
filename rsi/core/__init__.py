@@ -39,6 +39,7 @@ from .llm import (
     extract_tag,
     get_llm,
 )
+from .regression import describe_regressions, regression_report
 from .run import Budget, ImprovementResult, transfer_report, usd_of
 from .sandbox import RunResult, call_function, run_cmd, run_python
 from .stats import (
