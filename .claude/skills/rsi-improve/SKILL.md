@@ -167,8 +167,9 @@ decision, state, and shadow held-out scores (never shown to the loop). Check tha
 ## 7. Report honestly
 
 Name the tasks the change broke, even when the mean went up: `transfer_report` gives each arm `regressions`, with
-`broke` (tasks), `fell` (families) and `regressed` (True when the losses exceed the original's own run-to-run noise;
-None with `k=1`, so use `k=2` or more). `regressed: False` does not mean nothing broke: small splits miss real damage.
+`broke` (tasks), `fell` (families) and `regressed` (True when the losses exceed the original's own run-to-run noise, over
+all tasks or over those it always solved; None with `k=1`, so use `k=2`, or 3+ when tasks pass only sometimes).
+`regressed: False` does not mean nothing broke: small splits miss real damage.
 
 Say whether the search pays for itself: `savings` gives tokens and dollars saved per run and `break_even`, the runs until
 the search is paid back (None: nothing saved, or the spend is unknown). It ignores quality, so give the score with it.

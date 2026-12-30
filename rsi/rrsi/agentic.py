@@ -271,6 +271,7 @@ def build_proposer_context(
     scoreboard: list,
     variant_brief: str,
     repair_brief: dict | None,
+    task_text: str | None = None,
 ) -> str:
     """The code's ROUND CONTEXT, section by section."""
     explore_text = explore.get("text", "")
@@ -313,7 +314,9 @@ def build_proposer_context(
             f"make single attributable changes). Ship fewer if the evidence "
             f"supports fewer.",
             "=== TASK ===",
-            (
+            task_text + "\nFirst action:"
+            if task_text
+            else (
                 "REPAIR ROUND: your previous edits for this candidate are already in "
                 "the working tree (reflected in CURRENT HARNESS SOURCE above). The "
                 "reviewer raised the objections below. Fix ONLY what the objections "
@@ -525,6 +528,7 @@ class JsonActionProposer:
         digests: list | None = None,
         traces_text: str = "",
         repair_brief: dict | None = None,
+        task_text: str | None = None,
         seed: int = 0,
         capture: bool = False,
         traces: dict | None = None,
@@ -548,6 +552,7 @@ class JsonActionProposer:
             scoreboard=scoreboard or [],
             variant_brief=variant_brief,
             repair_brief=repair_brief,
+            task_text=task_text,
         )
 
         def render(rec, detail):

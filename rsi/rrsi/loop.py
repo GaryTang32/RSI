@@ -30,6 +30,7 @@ from .evaluate import Measurement, Measurer
 from .frontier import Frontier, read_json, write_json
 from .history import History, append_lines, exploration, read_jsonl, stall_flag
 from .propose import Proposer, RRSIRewriteEditor
+from .repair import FIX, evidence, repair_brief, task_text
 from .schedule import edit_budget
 from .selection import Candidate, build_gates, select_round
 from .spend import SpendLedger
@@ -117,6 +118,8 @@ class RRSIRun:
             raise ValueError(f"Config.precheck_scope must be 'added' or 'diff' (got {cfg.precheck_scope!r})")
         if cfg.smoke_n < 1:
             raise ValueError(f"Config.smoke_n must be >= 1 (got {cfg.smoke_n})")
+        if cfg.regression_repair and cfg.k < 2:
+            raise ValueError("Config.regression_repair needs k >= 2: with one trial per task, noise looks like damage")
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         self.verbose = verbose
@@ -458,12 +461,13 @@ class RRSIRun:
         reserved = [bool(sigma and explore["untried"] and v >= cfg.m - cfg.m_draft) for v in range(cfg.m)]
         cands = [self._draft(t, VARIANT_LABELS[v], rdir, reserved[v], **shared) for v in range(cfg.m)]
         live = [c for c in cands if c.gate_failure is None]
-        if cfg.eval_parallel > 1 and len(live) > 1:
-            with ThreadPoolExecutor(max_workers=cfg.eval_parallel) as ex:
-                list(ex.map(lambda c: self._evaluate(t, c, rdir), live))
-        else:
-            for c in live:
-                self._evaluate(t, c, rdir)
+        self._evaluate_all(t, live, rdir)
+        if cfg.regression_repair:
+            fixes = [self._repair_regressions(t, c, rdir, **shared) for c in cands if c.ev is not None]
+            fixes = [c for c in fixes if c is not None]
+            self._evaluate_all(t, [c for c in fixes if c.gate_failure is None], rdir)
+            live += [c for c in fixes if c.gate_failure is None]
+            cands = sorted(cands + fixes, key=lambda c: c.variant)  # each original first, so it wins a tie
         self.trace.evaluations(self, t, cands, inc_ev)
 
         # Alg. 2; accepted-edit counts from rounds < t (a resumed round may hold its own records)
@@ -528,6 +532,7 @@ class RRSIRun:
     def _append_history(self, t: int, c: Candidate, dec, winner: Candidate | None, note: str = "") -> str:
         """Candidate c's per-edit records (a gate failure's Decision carries no numbers); returns the outcome."""
         outcome = _outcome(c, dec, winner)
+        fixed = f"[repair of {c.variant.removesuffix(FIX)}] " if c.variant.endswith(FIX) else ""
         self.history.append_candidate(
             t,
             c.variant,
@@ -539,7 +544,7 @@ class RRSIRun:
             dec.S,
             dec.C,
             c.diff_path,
-            c.detail if c.ev is None else note + dec.reason,
+            fixed + (c.detail if c.ev is None else note + dec.reason),
         )
         return outcome
 
@@ -619,6 +624,18 @@ class RRSIRun:
             parts.append(render_trace(traces[tid], task.input if task else None, cap=cap_each))
         return "\n\n".join(parts)
 
+    def _repair_regressions(
+        self, t: int, c: Candidate, rdir: Path, *, inc_ev: Measurement, **shared
+    ) -> Candidate | None:
+        """Draft ``c``'s repaired version, or None when ``c`` did not both help some tasks and break others."""
+        brief = repair_brief(inc_ev, c.ev)
+        self.trace.note(
+            t, stage="regression_repair", candidate=f"r{t}{c.variant}", repaired=brief is not None, brief=brief
+        )
+        if brief is None:
+            return None
+        return self._draft(t, c.variant + FIX, rdir, False, inc_ev=inc_ev, **shared, repairs=(c, brief))
+
     def _draft(
         self,
         t,
@@ -638,8 +655,11 @@ class RRSIRun:
         delta,
         S_star,
         sigma,
+        repairs: tuple[Candidate, dict] | None = None,
     ) -> Candidate:
-        """Propose, critic with bounded repair, tag from the diff, smoke; persisted as ``prep.json``."""
+        """Propose, critic with bounded repair, tag from the diff, smoke; persisted as ``prep.json``.
+
+        ``repairs`` = (evaluated candidate, its brief): start from that candidate, make one repair call and one review."""
         cfg = self.cfg
         vdir = rdir / vid
         vdir.mkdir(parents=True, exist_ok=True)
@@ -658,6 +678,13 @@ class RRSIRun:
             f"same incumbent this round and each is evaluated on the full evolve set; the best "
             f"admissible one becomes H_{t + 1}."
         )
+        start, shown_ev, fix, critic_repairs = inc_art, inc_ev, {}, cfg.repair_rounds
+        if repairs is not None:
+            orig, brief = repairs
+            start, critic_repairs = self.store.get(orig.artifact_id), 0
+            fix = {"working": start, "task_text": task_text(brief, orig.edits)}
+            traces, shown_ev = evidence(inc_ev, orig.ev), orig.ev
+            variant_brief = f"You are repairing variant {orig.variant} of round {t}; the original stays in the running."
         directives = self.round_directives(
             t, vid, budget, reserved, explore, sigma, prune, delta, S_star, inc_ev.S, traces
         )
@@ -709,24 +736,26 @@ class RRSIRun:
             report=report,
             budget=budget,
             digests=digests,
-            traces_text=self._traces_text(traces),
+            traces_text=self._traces_text(traces, max_n=9 if repairs else 8),
         )
         if isinstance(self.proposer, JsonActionProposer):
-            common.update(traces=traces, task_means=inc_ev.task_means(), task_inputs=self._task_inputs(traces))
+            common.update(traces=traces, task_means=shown_ev.task_means(), task_inputs=self._task_inputs(traces))
         parent = self._incumbent_node()
         cap = self.trace.enabled
-        prop = self.proposer.propose(inc_art, seed=_seed(cfg.seed, t, vid, 0), capture=cap, **common)
+        prop = self.proposer.propose(inc_art, seed=_seed(cfg.seed, t, vid, 0), capture=cap, **common, **fix)
         self.trace.proposal_turns(self, t, vid, parent, inc_art, prop, 0, reserved, budget)
         write_json(vdir / "proposal.json", {k: v for k, v in prop.items() if k not in _PROP_SKIP})
         if prop["status"] != "done" or prop.get("artifact") is None:
             return finish("no_proposal", str(prop.get("reason") or prop["status"]))
         cand, edits, mech = prop["artifact"], prop["edits"], prop.get("mechanism") or ""
+        if repairs is not None and cand.id == start.id:  # measuring it again would only be a second lucky draw
+            return finish("no_proposal", "the repair left the candidate as it was")
 
         # the reserved-slot check is stall exploration (proposal side), so it runs even when the critic is ablated
         if self.critic is not None or (reserved and explore.get("untried")):
             review = self.critic.review if self.critic is not None else _no_critic
             verdict = None
-            for attempt in range(1 + cfg.repair_rounds):
+            for attempt in range(1 + critic_repairs):
                 diff = inc_art.diff(cand)
                 diff_file.write_text(diff)
                 verdict = review(
@@ -750,7 +779,7 @@ class RRSIRun:
                         }
                 write_json(vdir / f"critic_a{attempt}.json", verdict)
                 self.trace.critic(self, t, vid, attempt, verdict, exchange, override)
-                if verdict.get("verdict") == "accept" or attempt >= cfg.repair_rounds:
+                if verdict.get("verdict") == "accept" or attempt >= critic_repairs:
                     break
                 prop = self.proposer.propose(
                     inc_art,
@@ -849,6 +878,14 @@ class RRSIRun:
             return f"smoke: mean score {sum(scores) / len(scores):.4f} is not above the failure score {fail}"
         return None
 
+    def _evaluate_all(self, t: int, cands: list[Candidate], rdir: Path) -> None:
+        if self.cfg.eval_parallel > 1 and len(cands) > 1:
+            with ThreadPoolExecutor(max_workers=self.cfg.eval_parallel) as ex:
+                list(ex.map(lambda c: self._evaluate(t, c, rdir), cands))
+        else:
+            for c in cands:
+                self._evaluate(t, c, rdir)
+
     def _evaluate(self, t: int, c: Candidate, rdir: Path) -> None:
         ep = rdir / c.variant / "eval.json"
         if ep.exists():
@@ -877,7 +914,7 @@ class RRSIRun:
         append_lines(path, [json.dumps({**row, "artifact_id": winner.artifact_id}) + "\n"])
 
     def _variant_dirs(self, t: int) -> list[Path]:
-        return sorted(p for p in (self.out / f"r{t}").iterdir() if p.is_dir() and len(p.name) == 1)
+        return sorted(p for p in (self.out / f"r{t}").iterdir() if p.is_dir() and len(p.name.removesuffix(FIX)) == 1)
 
     def _load_round_candidates(self, t: int) -> list[Candidate]:
         cands = []

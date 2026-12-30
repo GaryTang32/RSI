@@ -183,32 +183,40 @@ R = 5.
 A higher mean can hide tasks that an edit broke. `regression_report(parent, cand)` counts losses apart from gains, and
 `transfer_report` adds it to every arm as `regressions` (so it is in `transfer.json`, and `rsi improve` prints it). The
 quantities are those of the audit in Li et al. (Error Books), [arXiv 2612.16674](https://arxiv.org/abs/2612.16674) §3.1
-(Eq. 1-3), written from its equations. The paper's "Error Book" itself (a repair prompt built from these numbers), its
-repair step, its acceptance thresholds and its meta-level are not implemented. It only reports: no loop or gate reads it.
+(Eq. 1-3), written from its equations. No gate reads it. RRSI can use it to repair a candidate (`regression_repair`, off by
+default; see `docs/methods/rrsi/implementation.md`); the paper's acceptance thresholds and meta-level are not implemented.
 
 - `loss` is the average score lost per task, over **all** tasks (0.1 = one task in ten went from solved to failed). `self_noise` is the loss the original shows
   against itself between repeated trials. `excess_loss` is the difference, with a 95% bootstrap interval over tasks (the
-  interval is ours, not the paper's). `regressed` is True when all of it is above zero.
+  interval is ours, not the paper's).
+- `solid` repeats the test on only the tasks the original solved in every trial (`n`, `loss`, `noise`, interval). This is
+  ours too. Some unreliable tasks pass every trial by luck and fail later without any damage, so `noise` is how often one
+  of the original's trials fails when its other trials all passed, and the loss has to exceed that.
+- `regressed` is True when either interval is wholly above zero.
 - `broke` and `fixed` list the tasks whose mean score moved by at least 0.5; `fell` lists the task families that got worse.
 - It needs scores in [0, 1] and at least two trials per task. With one trial it lists tasks but gives no verdict.
 
 How often it flags, over 1,000 simulated comparisons per cell (`experiments/core-qa/regression_check_power.py`, offline,
-seconds). In every column but the first, the new version also fixes tasks the original always failed (up to ten):
+under a minute). In every column but the first, the new version also fixes up to ten tasks the original always failed. In the
+"noisy tasks fixed" columns it also makes every unreliable task reliable; there the first number is the overall test alone:
 
-| Tasks | Trials | Nothing changed | Fixes only | Breaks 5% | Breaks 10% | Breaks 20% |
-|---|---|---|---|---|---|---|
-| 20 | 2 | 0.4% | 0.4% | 2% | 11% | 65% |
-| 20 | 3 | 1.0% | 1.0% | 4% | 15% | 84% |
-| 75 | 2 | 1.5% | 1.5% | 30% | 93% | 100% |
-| 75 | 3 | 1.7% | 1.7% | 48% | 99% | 100% |
+| Tasks | Trials | Nothing changed | Fixes only | Breaks 5% | Breaks 10% | Breaks 20% | Breaks 10%, noisy tasks fixed | Breaks 20%, noisy tasks fixed |
+|---|---|---|---|---|---|---|---|---|
+| 20 | 2 | 0.5% | 0.5% | 3% | 13% | 69% | 0% -> 0% | 10% -> 31% |
+| 20 | 3 | 1.5% | 1.5% | 4% | 18% | 94% | 0% -> 0% | 11% -> 65% |
+| 20 | 5 | 1.7% | 1.7% | 6% | 22% | 100% | 0% -> 0% | 11% -> 99% |
+| 75 | 2 | 1.5% | 1.5% | 30% | 93% | 100% | 5% -> 11% | 94% -> 100% |
+| 75 | 3 | 2.0% | 2.0% | 53% | 100% | 100% | 3% -> 84% | 99% -> 100% |
+| 75 | 5 | 3.0% | 3.0% | 86% | 100% | 100% | 3% -> 100% | 100% -> 100% |
 
 False alarms are rare, but **an unflagged report is not a clean bill of health**: with 20 tasks it misses 10% breakage
-about nine times in ten. Read `broke` and `fell` whatever the flag says.
+about four times in five. Read `broke` and `fell` whatever the flag says.
 
-**Fixing noisy tasks can hide damage.** This comes from the paper's Eq. 3. A task the original solves only sometimes adds
-to `self_noise`; when the new version solves it every time, its loss is zero and `excess_loss` goes down, which can cancel
-real breakage elsewhere. Example: 20 always-solved tasks of which 4 break, plus 20 half-solved tasks that all get fixed,
-gives `excess_loss` -0.15 and no flag, while `broke` still lists the 4. The table above does not cover this case.
+**Why the second test.** A task the original solves only sometimes adds to `self_noise`; when the new version solves it every
+time, `excess_loss` goes down, which can cancel real breakage elsewhere (this follows from the paper's Eq. 3). `solid`
+cannot be cancelled that way. With two trials it is still weak, because two passes out of two are often luck: use `k` of 3
+or more when the original is unreliable. Without the correction for luck, a test on always-solved tasks would flag most
+comparisons in which nothing changed (57-100% of them with two trials, in a separate simulation).
 
 ## Savings and break-even: `rsi/core/savings.py`
 

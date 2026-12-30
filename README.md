@@ -254,8 +254,8 @@ Claude's report gives seed vs final on the practice, held-out and different-kind
 cost, and what the kept edits were. Trust the held-out numbers over the practice score. If no change beat the noise
 band, it says so and keeps your original: that is a valid outcome (see *What to expect* under Methodology).
 A higher average can still break tasks that used to work, so the run also prints what broke, what was fixed and which
-task family was hit hardest. Use `--k 2` or more so it can tell real damage from noise, and read the list even when
-nothing is flagged: with 20 tasks the flag misses most small breakages.
+task family was hit hardest. Use `--k 2` or more so it can tell real damage from noise (3 is much better when your tasks
+pass only sometimes), and read the list even when nothing is flagged: with 20 tasks the flag misses most small breakages.
 Before adopting a change, diff `best_artifact/` against your files and check that the edits are generic (no task
 ids or copied answers).
 

@@ -38,6 +38,9 @@ class ProposerProfile:
     prune_p: float = 0.5  # P(add a prune edit when B_t lists machinery present in the harness)
     family_bias: float = 2.0  # weight multiplier for mechanisms aimed at the top failure families
     repair_compliance: float = 1.0  # P(remove each objected-to edit in a repair round)
+    regression_repair: str = (
+        "described"  # drop the edit described as aimed at the families that fell | "random" | "none"
+    )
     n_predicted: int = 3
 
 
@@ -145,6 +148,8 @@ class HarnessWorldMockLLM(MockLLM):
         # sorted: set order depends on PYTHONHASHSEED and every element consumes a draw
         avoid = {x for x in sorted(rejected) if self.pp.respect_history and rng.random() < self.pp.history_compliance}
 
+        if P["task"].startswith("REGRESSION REPAIR"):
+            return self._repair_regression(P["task"], rng, targets_mode, predicted)
         if "REPAIR ROUND" in P["task"]:
             return self._repair(P, rng, budget, reserved, untried, present, avoid, targets_mode, predicted)
 
@@ -253,6 +258,30 @@ class HarnessWorldMockLLM(MockLLM):
             if m is not None:
                 chosen.append((m, False))
         return self._reply(chosen, targets_mode, predicted, keep_edits=keep, extra_files=files)
+
+    def _repair_regression(self, task: str, rng, targets_mode, predicted) -> str:
+        """Drop one edit of a bundle, judged only by what the prompt shows: edit descriptions and family scores.
+
+        A single edit cannot be split in this world, so it is resubmitted unchanged.
+        """
+        brief = json.JSONDecoder().raw_decode(task.split("IN THE SCORES ===", 1)[1].strip())[0]
+        edits = list(brief["your_declared_edits"])
+        delta = {row["family"]: row["candidate"] - row["incumbent"] for row in brief["families_worst_first"]}
+        droppable = [e for e in edits if e.get("mechanism_id") in self.world.catalog and not e.get("prune")]
+        if self.pp.regression_repair == "none" or len(edits) < 2 or not droppable:
+            return self._reply([], targets_mode, predicted, keep_edits=edits)
+
+        def blame(e: dict) -> float:
+            hit = [d for f, d in delta.items() if f in e["hypothesis"]]
+            return sum(hit) / len(hit) if hit else 0.0
+
+        worst = min(map(blame, droppable))
+        if self.pp.regression_repair == "described":
+            droppable = [e for e in droppable if blame(e) == worst]
+        drop = rng.choice(droppable)
+        gone = {self.world.catalog[drop["mechanism_id"]].path: "<<DELETE>>"}
+        keep = [e for e in edits if e is not drop]
+        return self._reply([], targets_mode, predicted, keep_edits=keep, extra_files=gone)
 
     def _critic(self, prompt: str, seed) -> str:
         diff = prompt.split("=== DIFF ===", 1)[-1].split("=== STATE FILES", 1)[0]

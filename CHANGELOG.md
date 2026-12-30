@@ -6,6 +6,17 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+### Added
+
+- RRSI: `Config(regression_repair=True)` gives a change that helped some tasks and broke others one repair attempt, judged
+  like any other candidate. Off by default: in simulation it did not beat spending the same evaluations on more rounds.
+
+### Fixed
+
+- The regression check could miss broken tasks when the same change also made many unreliable tasks reliable. It now also
+  tests the tasks the original always solved (`solid`), and `regressed` is True if either test finds a loss. With two
+  trials per task this second test is still weak; three or more work much better.
+
 ## [0.1.9] - 2026-12-28
 
 Shows whether a run pays for itself, adds a keep rule for machines whose speed drifts, and corrects token totals.
