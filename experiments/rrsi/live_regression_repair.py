@@ -3,7 +3,9 @@
 Hard ticket routing (``experiments/skillopt/hard_tickets.py``). The first proposal is written by hand, not by a model: a
 prompt whose rules fix some house-rule tickets but are too broad and break ordinary ones, the failure seen in earlier live
 runs. The same evaluated candidate is then repaired by the model in several independent draws. Control: as many ordinary
-first proposals by the same model, which cost the same (one proposal, one review, one evaluation). Reports every draw.
+first proposals by the same model, each also evaluated once (they may be revised after a critic rejection; a repair may
+not). The hand-written rules contain four of the task's six house rules, too broadly put, so the repairs have a head
+start that the control lacks. Reports every draw. ``--max-usd`` applies to each invocation, not to the directory.
 
 Run: python experiments/rrsi/live_regression_repair.py --llm claude:haiku --out runs/repair-live [--draws 4] [--max-usd 4]
 Mechanics check without a model: --llm offline

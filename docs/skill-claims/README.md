@@ -11,12 +11,12 @@ only through a summary.
 
 On 28 Dec 2026, 11 rows were added for the regression check and the independent retests of RRSI and Harness²; the
 table below includes them. Six more cover the savings report and autoresearch's `paired` rule,
-and two (30 Dec 2026) RRSI's `regression_repair`.
+and three (30 Dec 2026) RRSI's `regression_repair`.
 
 | Ledger | Claims | Corrected | Sources |
 |---|---|---|---|
 | `general` | 48 | 15 | SKILL.md's shared sections vs the `rsi` code and docs |
-| `rrsi` | 307 | 6 | arXiv 2609.24972v3 (v1 where it differs); retest, arXiv 2612.22689 |
+| `rrsi` | 308 | 6 | arXiv 2609.24972v3 (v1 where it differs); retest, arXiv 2612.22689 |
 | `metaharness` | 261 | 12 | arXiv 2603.28052v1 |
 | `solpi` | 302 | 9 | arXiv 2609.20519v1 (HTML and PDF text) |
 | `gepa` | 288 | 8 | arXiv 2507.19457v2 |

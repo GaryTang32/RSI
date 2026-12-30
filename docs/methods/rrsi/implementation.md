@@ -452,3 +452,26 @@ A single described repair does no harm (+0.08 [-0.05, +0.20] and +0.21 [+0.10, +
 dropping a random edit does (-0.45 and -0.32). That difference does not reach the final result: spending the same
 rollouts on more rounds is at least as good within the intervals. The mock proposer's repair is crude (it drops the edit whose description
 best matches the damage), so this says little about how well a real model repairs.
+
+**Live, small (`experiments/rrsi/live_regression_repair.py`, Haiku in every role, hard ticket routing, about $7.40).** The first
+change was written by hand: routing rules that fix some of the 37 search tickets and break others. Haiku repaired it four times
+independently. The control is four ordinary first proposals by Haiku. Accuracy on 75 held-out tickets, one trial each:
+
+| Prompt | Accuracy | Minus the seed, 95% interval |
+|---|---|---|
+| seed | 0.707 | |
+| hand-written change | 0.627 | -0.080 [-0.213, +0.040] |
+| repairs 1-4 | 0.827, 0.907, 0.827, 0.893 (mean 0.863) | +0.120 to +0.200, every interval above zero |
+| fresh proposals 1-4 | 0.707, 0.707, 0.907, 0.693 (mean 0.753) | one at +0.200 [+0.093, +0.307]; three at about zero |
+
+All four repairs were kept by Algorithm 2, and so was one of the four fresh proposals. So a real model can keep the gains of a mixed
+change and undo its damage. It does **not** show that repair is the better use of a round:
+- The hand-written rules contain four of the task's six house rules, too broadly put. The repairs started from them; the
+  fresh proposals did not.
+- Four against four is too few: a gap this large in the means (11 points) arises by chance in 14% of random splits.
+- It is one task, one model and one starting change. In an earlier attempt, before the task description said that company
+  rules are legitimate, the critic rejected that change four times and nothing was measured.
+- The control was added after the first repair had been scored on the search tickets.
+
+**Recommendation: leave it off.** Consider it only when evaluated candidates often help some tasks and break others and more
+rounds are not an option, and check the result on held-out tasks.

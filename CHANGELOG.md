@@ -9,7 +9,8 @@ Before 1.0, minor versions may change the API.
 ### Added
 
 - RRSI: `Config(regression_repair=True)` gives a change that helped some tasks and broke others one repair attempt, judged
-  like any other candidate. Off by default: in simulation it did not beat spending the same evaluations on more rounds.
+  like any other candidate. Off by default and not recommended yet: in simulation it did not beat spending the same
+  evaluations on more rounds, and a small live test was inconclusive.
 
 ### Fixed
 

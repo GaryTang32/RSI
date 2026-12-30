@@ -119,7 +119,7 @@ recursive self-improvement (RSI) papers into tools you can use on your own task:
 - **A Claude Code skill, `rsi-improve`.** It tells Claude how to apply any of those methods to your problem: set it
   up, measure the noise first, pick a method, run it with an audit trail, and report the result honestly.
 - **The evidence.** Every factual claim in the skill is paired with a verbatim quote from its paper or code
-  ([2,465 claims checked](docs/skill-claims/README.md); SkillOpt's paper citations are not yet in the ledger), and each paper's claims were tested against the code
+  ([2,466 claims checked](docs/skill-claims/README.md); SkillOpt's paper citations are not yet in the ledger), and each paper's claims were tested against the code
   ([475 claims audited](docs/reports/claims-summary.md)).
 
 ## 2. Methodology
