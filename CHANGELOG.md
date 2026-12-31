@@ -6,6 +6,11 @@ Before 1.0, minor versions may change the API.
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-31
+
+Catches broken tasks that the regression check used to miss, and adds an optional repair step to RRSI. Upgrading from 0.1.9
+needs no code changes, but `regressed` can now be True for results it did not flag before; no keep decision depends on it.
+
 ### Added
 
 - RRSI: `Config(regression_repair=True)` gives a change that helped some tasks and broke others one repair attempt, judged
@@ -294,7 +299,8 @@ First tagged release.
 - Non-editable installs (`pip install` from git) now include the package's data files: seed-harness prompts, benchmark
   manifests and EvoMap's schemas.
 
-[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.9...HEAD
+[Unreleased]: https://github.com/GaryTang32/RSI/compare/v0.1.10...HEAD
+[0.1.10]: https://github.com/GaryTang32/RSI/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/GaryTang32/RSI/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/GaryTang32/RSI/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/GaryTang32/RSI/compare/v0.1.6...v0.1.7
