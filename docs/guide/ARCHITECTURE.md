@@ -33,7 +33,7 @@ rsi/
     stats.py         noise band delta (repeat / within-task bootstrap), CIs, paired diffs, Beta LCB, Spearman, Gini
     gates.py         Scored, GateContext, Verdict; StrictImprovement, MinGain, NoiseFloor, CostRule, MetricGuard,
                      RRSIGate, BootstrapRigor, DualGate, AllOf; select() = argmax over admissible
-    regression.py    regression_report(): tasks an edit broke, against the original's own run-to-run noise
+    regression.py    regression_report(): tasks an edit broke, against the original's own run-to-run noise (RRSI's opt-in repair reads it)
     savings.py       savings_report(): tokens and dollars saved per run, and runs until the search is paid back
     ledger.py        Node, Ledger (append-only JSONL tree), ArtifactStore (content-addressed)
     editors.py       Editor, RewriteEditor (one completion -> file blocks), AgentEditor (claude -p coding agent in a

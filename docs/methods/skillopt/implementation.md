@@ -155,8 +155,9 @@ holdout tickets, k = 2.
   (138-246 words against 221-466) and kept ordinary tickets at 0.98-1.00.
 - The regression check (`rsi.core.regression_report`, added later and run on these same trials, $0) shows where. GEPA
   s1 broke 3 of 75 tickets and s2 broke 6, against 0-2 for the other prompts, and in both the invoice family took most
-  of the damage (1.00 -> 0.67 and 1.00 -> 0.61, 9 tickets). No prompt is flagged overall: the excess-loss intervals
+  of the damage (1.00 -> 0.67 and 1.00 -> 0.61, 9 tickets). The overall test flags no prompt: the excess-loss intervals
   include zero (s2: +0.040 [-0.013, +0.100]), so with 75 tickets and 2 trials the list of tasks says more than the flag.
+  (The second test, on always-solved tasks, was added later and has not been run on these trials.)
 - SkillOpt s2's kept prompt says "charge inquiries are billing" next to "unrecognized ... charges -> account"; the
   strict gate accepted the edit because it helped on the selection split. Read the kept skill before deploying it.
 - Budget mattered for GEPA. In a first, flawed run (below) GEPA had about 268 rollouts per seed and averaged 0.856

@@ -86,6 +86,47 @@ def test_the_hardest_hit_family_is_named_even_without_a_verdict():
     assert "hardest hit: invoice 1.00 -> 0.33 (n=3)" in describe_regressions(r)
 
 
+def _masked(k, n_broken, half):
+    """20 always-solved tasks of which some break, plus 20 half-solved ones that all get fixed."""
+    parent = {f"s{i}": [1] * k for i in range(20)} | {f"h{i}": half for i in range(20)}
+    cand = {f"s{i}": [0] * k if i < n_broken else [1] * k for i in range(20)} | {f"h{i}": [1] * k for i in range(20)}
+    return _ev(parent), _ev(cand)
+
+
+def test_fixing_noisy_tasks_no_longer_hides_broken_solid_ones():
+    r = regression_report(*_masked(4, 8, [1, 0, 1, 0]))
+    assert r["excess_loss"] < 0.05 and r["lo"] < 0  # the overall comparison cannot see it
+    assert r["solid"]["n"] == 20 and r["solid"]["loss"] == pytest.approx(8 / 20) and r["solid"]["noise"] == 0
+    assert r["solid"]["lo"] > 0 and r["solid"]["regressed"] is True
+    assert r["regressed"] is True
+    assert "always solved" in describe_regressions(r) and "REGRESSED" in describe_regressions(r)
+
+
+def test_lucky_passes_are_not_mistaken_for_solid_tasks():
+    """Two passes out of two is often luck: comparing against such tasks without a correction flags most null runs."""
+    rng = np.random.default_rng(1)
+    solid = naive = 0
+    for _ in range(200):
+        p = rng.uniform(0, 1, 40)[:, None]
+        a, b = (_ev({f"t{i}": x for i, x in enumerate((rng.random((40, 2)) < p).astype(float))}) for _ in range(2))
+        r = regression_report(a, b, reps=500)
+        solid += r["solid"]["regressed"]
+        naive += r["solid"]["loss"] > 0.15
+    assert solid <= 6 and naive > 100
+
+
+def test_solid_task_noise_is_the_failure_rate_given_every_other_trial_passed():
+    r = regression_report(_ev({"a": [1, 1], "b": [1, 0], "c": [0, 0]}), _ev({"a": [1, 0], "b": [1, 1], "c": [0, 0]}))
+    # trials whose sibling passed: a, a, and b's second one, which failed
+    assert r["solid"]["noise"] == pytest.approx(1 / 3) and r["solid"]["loss"] == pytest.approx(1 / 2)
+
+
+def test_no_solid_verdict_without_solid_tasks_or_repeats():
+    r = regression_report(_ev({"a": [1, 0], "b": [0, 0]}), _ev({"a": [1, 0], "b": [0, 0]}))
+    assert r["solid"]["n"] == 0 and r["solid"]["regressed"] is None and r["regressed"] is False
+    assert regression_report(_ev({"a": [1]}), _ev({"a": [0]}))["solid"] is None
+
+
 def test_task_order_is_irrelevant_and_mismatched_tasks_raise():
     r = regression_report(_ev({"a": [1, 1], "b": [0, 0]}), _ev({"b": [0, 0], "a": [1, 1]}))
     assert r["loss"] == 0 and r["gain"] == 0

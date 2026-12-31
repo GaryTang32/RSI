@@ -202,6 +202,9 @@ From `implementation.md` §5, `claims-audit.md` and a check against the paper te
 - **Small-k correction, on by default**: `bootstrap_small_k_correction=True` scales the bootstrap sd by sqrt(k/(k-1)).
 - **Extensions, off by default**: `budget_rounding="floor_at_bmin_last"`,
   `proposer_numbers`, `tie_eps`, `heldout_monitor`, `component_aliases`.
+- **`regression_repair=True`** (extension, off by default, needs `k >= 2`): a candidate that helped some tasks and broke
+  others gets one repair call; the result (`Afix`) is reviewed, evaluated and judged like any other candidate. In
+  simulation it did not beat the same rollouts spent on more rounds, and a small live test was inconclusive: leave it off.
 - **Ablations**: `RegularizerSwitches` (`full`, `no_proposal`, `no_acceptance`, `none`, `budget_only`, `selector_only`).
   The paper names the arms (unregularized, w/o proposal, w/o acceptance [paper Table 2]) and defines unregularized
   evolution only abstractly (unconstrained `P_0`, keep the argmax of candidates and incumbent [paper Eq. 2]); it puts

@@ -16,6 +16,7 @@ from ..core.tasks import TaskSuite
 from ..trace import RunTracer, ShadowMonitor
 from .components import changed_paths
 from .evaluate import Measurement, relative_cost_change
+from .repair import FIX
 from .schedule import budget_table
 
 
@@ -458,7 +459,11 @@ class RRSITrace:
                 diff=diff,
                 error=turn.get("error"),
                 attempt=attempt,
-                call_kind="initial" if attempt == 0 else f"critic repair {attempt}",
+                call_kind=f"critic repair {attempt}"
+                if attempt
+                else "regression repair"
+                if vid.endswith(FIX)
+                else "initial",
                 turn=turn.get("turn"),
                 outcome=turn.get("outcome"),
                 n_changes=turn.get("n_changes"),

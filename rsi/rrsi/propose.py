@@ -304,6 +304,7 @@ class Proposer:
         digests: list | None = None,
         traces_text: str = "",
         repair_brief: dict | None = None,
+        task_text: str | None = None,
         seed: int = 0,
         capture: bool = False,
     ) -> dict:
@@ -316,7 +317,7 @@ class Proposer:
         usage = Usage()
         aborts_left = self.cfg.max_abort_bounces
         bounces_left = self.cfg.max_done_bounces
-        base_task = (
+        base_task = task_text or (
             (
                 REPAIR_TEXT
                 + "\n\n=== REVIEWER OBJECTIONS ===\n"
@@ -331,7 +332,7 @@ class Proposer:
             return {**fields, "log": log, "usage": usage, **({"turns": turns} if capture else {})}
 
         for turn in range(1 + self.cfg.max_done_bounces + self.cfg.max_abort_bounces):
-            task_text = base_task + ("\n\n=== INTERACTION LOG ===\n" + "\n".join(transcript) if transcript else "")
+            turn_text = base_task + ("\n\n=== INTERACTION LOG ===\n" + "\n".join(transcript) if transcript else "")
             ctx = self.build_context(
                 directives=directives,
                 variant_brief=variant_brief,
@@ -344,7 +345,7 @@ class Proposer:
                 budget=budget,
                 digests=digests or [],
                 traces_text=traces_text,
-                task_text=task_text,
+                task_text=turn_text,
             )
             sent = ""
             if capture and isinstance(self.editor, RewriteEditor):

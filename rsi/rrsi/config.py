@@ -136,6 +136,7 @@ class Config:
     precheck_scope: str = "added"  # "added" (added lines) | "diff" (the code's whole-diff grep)
     component_aliases: bool = False  # extension: accept tag aliases ("tool" -> "client_tool")
     smoke_n: int = 2
+    regression_repair: bool = False  # extension: one repair of a candidate that helped some tasks and broke others
     smoke_require_score: bool = False  # eng: smoke must also score above the failure score
     # plumbing
     workers: int = 4

@@ -19,6 +19,7 @@ The layout mirrors `google-research/rrsi/rrsi/*.py`. Git worktrees and branches 
 | `rsi/rrsi/propose.py` | `Proposer`: code's SYSTEM_TMPL and context sections, done() contract (≤ b_t edits, required fields, K, reserved slot, no abort, zero-change bounce), repair mode; `RRSIRewriteEditor`; `parse_sections` helper for scripted mocks | `rsi.core.Editor` (`RewriteEditor`, `AgentEditor`) |
 | `rsi/rrsi/critic.py` | `RRSICritic`: denylist/regex precheck over added lines, then an LLM review with the code's six REJECT rules (3 parse attempts, fails closed) | `rsi.core.LeakageCritic` |
 | `rsi/rrsi/selection.py` | Algorithm 2 (`build_gates`, `judge`, `select_round`, `cost_rule`), `Candidate`, `Decision`, `IncumbentFloor`, `RRSICostRule` | `rsi.core.gates` (`NoiseFloor`, `CostRule`, `MetricGuard`, `StrictImprovement`, `select`) |
+| `rsi/rrsi/repair.py` | `regression_repair` (extension, off by default): when to repair a candidate that helped some tasks and broke others, and what the proposer is shown | `rsi.core.regression_report` |
 | `rsi/rrsi/attribution.py` | `Scoreboard`: per-edit predicted hits and unpredicted regressions | – |
 | `rsi/rrsi/frontier.py` | frontier state (`incumbent`, `S_star`, `trajectory`, frozen config), atomic JSON writes | – |
 | `rsi/rrsi/loop.py` | `RRSIRun`: `baseline`, `calibrate`, `round(t)` (Algorithm 1 then 2), `_draft` (propose → critic + repair → tag → smoke), `_evaluate` (invalid → one retry), `truncate`, `readjudicate`, `reevaluate`, held-out monitor | `rsi.core.Ledger`, `ArtifactStore` |
@@ -35,7 +36,7 @@ The layout mirrors `google-research/rrsi/rrsi/*.py`. Git worktrees and branches 
 | `rsi/domains/harnessworld/domain.py` | `HarnessWorldDomain(Domain)`: execute (simulated frozen policy), locked grader, `expected()` ground truth, `with_policy()` | `rsi.core.Domain` |
 | `rsi/domains/harnessworld/mocks.py` | `HarnessWorldMockLLM`: parametric proposer, critic with a catch rate, and digester/analyst responders | `rsi.core.MockLLM` |
 
-Every file is at most about 700 lines (the largest, `loop.py`, has 709). Each run directory follows the code's `runs/<domain>/` layout: `frontier.json`, `calibration.json`, `history.jsonl`, `attribution.jsonl`, `global_analysis.json`, `ledger.jsonl`, `artifacts/`, `evals/<job>.json`, and per round `r<t>/{directives,analysis_report,digests,decisions,summary}.json` plus per variant `r<t>/<V>/{proposal*.json, critic_a<n>.json, critic.json, diff.patch, smoke.json, prep.json, eval.json}`.
+The largest file, `agentic.py`, has about 1,200 lines and `loop.py` about 1,050. Each run directory follows the code's `runs/<domain>/` layout: `frontier.json`, `calibration.json`, `history.jsonl`, `attribution.jsonl`, `global_analysis.json`, `ledger.jsonl`, `artifacts/`, `evals/<job>.json`, and per round `r<t>/{directives,analysis_report,digests,decisions,summary}.json` plus per variant `r<t>/<V>/{proposal*.json, critic_a<n>.json, critic.json, diff.patch, smoke.json, prep.json, eval.json}`.
 
 ## 2. Public API and applying RRSI to a new problem
 
@@ -425,3 +426,52 @@ Each check reports pass, fail, unverifiable or info. `audit.json` is written nex
 ## Small-k correction on by default (2026-10-26)
 
 `Config.bootstrap_small_k_correction` now defaults to `True`: the within-task bootstrap of one k-trial evaluation (as in the reference code) underestimates the null sd by sqrt((k-1)/k), so an unchanged harness fell below `S* - delta` about 8% of the time at k = 2 instead of 2.5% (`docs/core/implementation.md`, C1). `False` restores the reference estimate; the paper presets fix `delta` and are unaffected. `audit.py` applies the same factor when it re-derives a corrected run's bootstrap sd. Test: `tests/core/test_noise_band_defaults.py`.
+
+## Regression repair, off by default (2026-12-30)
+
+`Config.regression_repair=True` adds one step to a round, adapted from Error Books (arXiv 2612.16674). When an evaluated candidate
+helped some tasks and broke others, each by more than the incumbent's expected run-to-run noise (point estimates, as in the paper), the proposer gets one extra call: keep
+what helped, fix or drop what broke. It sees the broken and the fixed tasks, and the candidate's own edits. The result joins the
+round as an extra candidate (`A` gives `Afix`) and faces the critic (one review), the smoke test, a fresh evaluation and
+Algorithm 2 like any other. The original stays in the round and wins ties. A repair that changes nothing, or reverts to the
+incumbent, is dropped without an evaluation. It needs `k >= 2` and costs up to one proposer call, one review and one evaluation
+per repaired candidate. The paper's acceptance thresholds and meta-level are not implemented. It is unrelated to
+`repair_rounds`, which answers the critic's objections. Code: `rsi/rrsi/repair.py`; tests: `tests/rrsi/test_rrsi_repair.py`.
+
+**E16, offline (`experiments/rrsi/e16_regression_repair.py`, 200 seeds, HarnessWorld).** The criterion was fixed before the run:
+repair must beat the same RRSI given the same rollouts as extra rounds, on unseen tasks. **It did not.** Points of accuracy
+on unseen tasks, 95% intervals:
+
+| Comparison | Default edit budget (4 -> 1) | Always 4 edits |
+|---|---|---|
+| repair on, minus off | +0.72 [-0.14, +1.58] | +0.58 [-0.37, +1.49] |
+| **repair on, minus off with the same rollouts** | **-0.40 [-1.29, +0.49]** | **-0.29 [-1.25, +0.66]** |
+| repair on, minus "drop a random edit" instead | +0.09 [-0.59, +0.75] | -0.10 [-0.95, +0.70] |
+
+A single described repair does no harm (+0.08 [-0.05, +0.20] and +0.21 [+0.10, +0.32] points over the candidate it repairs), and
+dropping a random edit does (-0.45 and -0.32). That difference does not reach the final result: spending the same
+rollouts on more rounds is at least as good within the intervals. The mock proposer's repair is crude (it drops the edit whose description
+best matches the damage), so this says little about how well a real model repairs.
+
+**Live, small (`experiments/rrsi/live_regression_repair.py`, Haiku in every role, hard ticket routing, about $7.40).** The first
+change was written by hand: routing rules that fix some of the 37 search tickets and break others. Haiku repaired it four times
+independently. The control is four ordinary first proposals by Haiku. Accuracy on 75 held-out tickets, one trial each:
+
+| Prompt | Accuracy | Minus the seed, 95% interval |
+|---|---|---|
+| seed | 0.707 | |
+| hand-written change | 0.627 | -0.080 [-0.213, +0.040] |
+| repairs 1-4 | 0.827, 0.907, 0.827, 0.893 (mean 0.863) | +0.120 to +0.200, every interval above zero |
+| fresh proposals 1-4 | 0.707, 0.707, 0.907, 0.693 (mean 0.753) | one at +0.200 [+0.093, +0.307]; three at about zero |
+
+All four repairs were kept by Algorithm 2, and so was one of the four fresh proposals. So a real model can keep the gains of a mixed
+change and undo its damage. It does **not** show that repair is the better use of a round:
+- The hand-written rules contain four of the task's six house rules, too broadly put. The repairs started from them; the
+  fresh proposals did not.
+- Four against four is too few: a gap this large in the means (11 points) arises by chance in 14% of random splits.
+- It is one task, one model and one starting change. In an earlier attempt, before the task description said that company
+  rules are legitimate, the critic rejected that change four times and nothing was measured.
+- The control was added after the first repair had been scored on the search tickets.
+
+**Recommendation: leave it off.** Consider it only when evaluated candidates often help some tasks and break others and more
+rounds are not an option, and check the result on held-out tasks.
